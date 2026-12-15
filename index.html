@@ -164,8 +164,11 @@ label.f textarea{min-height:150px;resize:vertical}
     <form class="form" id="recForm" novalidate>
       <div class="scan" id="scanBox">
         <h3>Scan a recipe</h3>
-        <p>Pick a screenshot or photo. The app reads it, fills in the form, and keeps the drink's picture.</p>
-        <label class="btn lime" id="scanPick" style="display:inline-flex;align-items:center;justify-content:center;width:max-content;cursor:pointer">Choose a photo<input type="file" id="scanFile" accept="image/*" hidden></label>
+        <p>Snap a recipe card or menu, or pick a screenshot. The app reads it, fills in the form, and keeps the drink's picture.</p>
+        <div class="acts" id="scanPick">
+          <label class="btn lime" style="display:inline-flex;align-items:center;cursor:pointer">Take a photo<input type="file" id="scanCam" accept="image/*" capture="environment" hidden></label>
+          <label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Choose a photo<input type="file" id="scanFile" accept="image/*" hidden></label>
+        </div>
         <p class="status" id="scanStatus" aria-live="polite"></p>
         <details id="claudeWay"><summary>Or use the Claude app instead</summary>
           <p style="margin:10px 0">1. Tap Copy prompt. 2. In the Claude app, paste it and attach the photo. 3. Paste Claude's reply below.</p>
@@ -650,7 +653,7 @@ async function scanPhoto(file){
     st.textContent=crop?'Filled in, with the drink\'s picture. Check it over, then save.':'Filled in. No drink picture found, so it will show the glass drawing. Check it over, then save.'
     $('#fName').focus()
   }catch(e){st.textContent='Something went wrong reading the photo. Try again.'}
-  finally{scanning=false;$('#scanFile').value=''}
+  finally{scanning=false;$('#scanFile').value='';$('#scanCam').value=''}
 }
 function showPhoto(f){
   const u=URL.createObjectURL(f)
@@ -725,6 +728,7 @@ $('#copyPrompt').addEventListener('click',async()=>{
   catch(e){const el=$('#promptText');el.textContent=p;el.hidden=false;toast('Copy it from the box below.')}
 })
 $('#scanFile').addEventListener('change',e=>scanPhoto(e.target.files[0]))
+$('#scanCam').addEventListener('change',e=>scanPhoto(e.target.files[0]))
 $('#importBtn').addEventListener('click',importReply)
 $('#starterBtn').addEventListener('click',loadStarter)
 $('#acct').addEventListener('click',()=>user?firebase.auth().signOut():signIn())
