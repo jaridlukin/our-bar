@@ -160,16 +160,20 @@ label.f textarea{min-height:150px;resize:vertical}
 .status{font-size:15px;color:var(--soft);margin:0}
 </style>
   <section id="vAdd" hidden>
-    <div class="lead"><div><h2 id="addTitle">Add a recipe</h2><p>Type it in, or have Claude read a photo or screenshot and paste its answer to fill the form.</p></div></div>
+    <div class="lead"><div><h2 id="addTitle">Add a recipe</h2><p>Scan a photo or screenshot, or type it in.</p></div></div>
     <form class="form" id="recForm" novalidate>
       <div class="scan" id="scanBox">
-        <h3>Scan it with Claude</h3>
-        <p>1. Tap Copy prompt. 2. In the Claude app, paste it and attach the photo or screenshot. 3. Paste Claude's reply below.</p>
-        <div class="acts"><button class="btn lime" type="button" id="copyPrompt">Copy prompt</button></div>
-        <details><summary>See the prompt</summary><pre id="promptText"></pre></details>
-        <textarea id="pasteBox" placeholder="Paste Claude's reply here" aria-label="Claude's reply"></textarea>
-        <div class="acts"><button class="btn pri" type="button" id="importBtn">Fill in the form</button></div>
+        <h3>Scan a recipe</h3>
+        <p>Pick a screenshot or photo. The app reads it, fills in the form, and keeps the drink's picture.</p>
+        <label class="btn lime" id="scanPick" style="display:inline-flex;align-items:center;justify-content:center;width:max-content;cursor:pointer">Choose a photo<input type="file" id="scanFile" accept="image/*" hidden></label>
         <p class="status" id="scanStatus" aria-live="polite"></p>
+        <details id="claudeWay"><summary>Or use the Claude app instead</summary>
+          <p style="margin:10px 0">1. Tap Copy prompt. 2. In the Claude app, paste it and attach the photo. 3. Paste Claude's reply below.</p>
+          <div class="acts"><button class="btn" type="button" id="copyPrompt">Copy prompt</button></div>
+          <pre id="promptText" hidden></pre>
+          <textarea id="pasteBox" placeholder="Paste Claude's reply here" aria-label="Claude's reply" style="margin-top:10px;width:100%"></textarea>
+          <div class="acts" style="margin-top:10px"><button class="btn pri" type="button" id="importBtn">Fill in the form</button></div>
+        </details>
       </div>
       <label class="f">Name<input id="fName" required></label>
       <label class="f">Description<input id="fDesc"></label>
@@ -232,6 +236,7 @@ label.f textarea{min-height:150px;resize:vertical}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js?v=2"></script>
+<script src="ai.js?v=1"></script>
 <script>
 {
 const $=s=>document.querySelector(s)
@@ -588,14 +593,64 @@ function parseReply(t){
   if(a<0||b<a)throw new Error('no json')
   return JSON.parse(t.slice(a,b+1))
 }
+function fillFrom(out){
+  fillForm({n:String(out.name),d:out.description,g:out.glass,ice:out.ice,t:out.technique,gar:out.garnish,ins:(out.instructions||[]).map(String),ing:(out.ingredients||[]).map(i=>({n:String(i.name||''),q:i.quantity==null||i.quantity===''?'':Number(i.quantity),u:String(i.unit||''),o:!!i.optional,p:String(i.category||'')}))})
+}
 function importReply(){
   let out
   try{out=parseReply($('#pasteBox').value)}catch(e){$('#scanStatus').textContent='That doesn\'t look like Claude\'s recipe reply. Paste the whole answer, including the { } braces.';return}
   if(!out||!out.name){$('#scanStatus').textContent='No recipe name in that reply. Check it and try again.';return}
-  fillForm({n:String(out.name),d:out.description,g:out.glass,ice:out.ice,t:out.technique,gar:out.garnish,ins:(out.instructions||[]).map(String),ing:(out.ingredients||[]).map(i=>({n:String(i.name||''),q:i.quantity==null||i.quantity===''?'':Number(i.quantity),u:String(i.unit||''),o:!!i.optional,p:String(i.category||'')}))})
+  fillFrom(out)
   $('#pasteBox').value=''
   $('#scanStatus').textContent='Filled in. Check it over, add a photo if you like, then save.'
   $('#fName').focus()
+}
+// Read a recipe photo in the app (Gemini via Firebase AI Logic, free tier)
+const MODELS=['gemini-flash-latest','gemini-3.8-flash','gemini-3.7-flash','gemini-3.1-flash-lite']
+let scanning=false
+function b64(blob){return dataUrl(blob).then(u=>u.slice(u.indexOf(',')+1))}
+async function cropBox(blob,box){
+  if(!Array.isArray(box)||box.length!==4)return null
+  let [y0,x0,y1,x1]=box.map(Number)
+  if([y0,x0,y1,x1].some(isNaN))return null
+  if(y1<y0)[y0,y1]=[y1,y0];if(x1<x0)[x0,x1]=[x1,x0]
+  if((y1-y0)*(x1-x0)<1000*1000*0.03)return null
+  try{
+    const bmp=await createImageBitmap(blob),W=bmp.width,H=bmp.height
+    const sx=x0/1000*W,sy=y0/1000*H,sw=(x1-x0)/1000*W,sh=(y1-y0)/1000*H
+    const c=document.createElement('canvas');c.width=Math.round(sw);c.height=Math.round(sh)
+    c.getContext('2d').drawImage(bmp,sx,sy,sw,sh,0,0,c.width,c.height)
+    return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))
+  }catch(e){return null}
+}
+async function scanPhoto(file){
+  if(scanning||!file)return
+  if(!window.barAI){$('#scanStatus').textContent='Scanning isn\'t available right now. Use the Claude app method below.';$('#claudeWay').open=true;return}
+  scanning=true;const st=$('#scanStatus')
+  st.textContent='Reading the recipe… this usually takes 5 to 20 seconds.'
+  try{
+    const img=await shrink(file,1600)
+    const parts=[scanPrompt()+`
+- Also add "photo_box": the [ymin, xmin, ymax, xmax] box, on a 0 to 1000 scale, around the picture of the finished drink in the image, or null if the image has no picture of the drink.
+- If there is no recipe in the image, reply {"error":"no recipe"}.`,{inlineData:{mimeType:'image/jpeg',data:await b64(img)}}]
+    let out=null,last=null
+    for(const m of MODELS){
+      try{const r=await barAI.model(m).generateContent(parts);out=parseReply(r.response.text());break}
+      catch(e){last=e;const t=String(e&&(e.message||e)).toLowerCase();if(!/404|not found|not supported|429|quota|exhausted|unavailable|503/.test(t))break}
+    }
+    if(!out){
+      const t=String(last&&(last.message||last)).toLowerCase()
+      st.textContent=/429|quota|exhausted/.test(t)?'Today\'s free scans are used up. Try again tomorrow, or use the Claude app method below.':'Couldn\'t read that photo. Try a clearer one, or use the Claude app method below.'
+      return
+    }
+    if(out.error||!out.name){st.textContent='No recipe found in that photo. Try a clearer screenshot, or type it in.';return}
+    fillFrom(out)
+    const crop=await cropBox(img,out.photo_box)
+    if(crop){photoFile=crop;showPhoto(crop)}
+    st.textContent=crop?'Filled in, with the drink\'s picture. Check it over, then save.':'Filled in. No drink picture found, so it will show the glass drawing. Check it over, then save.'
+    $('#fName').focus()
+  }catch(e){st.textContent='Something went wrong reading the photo. Try again.'}
+  finally{scanning=false;$('#scanFile').value=''}
 }
 function showPhoto(f){
   const u=URL.createObjectURL(f)
@@ -667,9 +722,9 @@ $('#fPhoto').addEventListener('change',e=>{photoFile=e.target.files[0]||null;if(
 $('#copyPrompt').addEventListener('click',async()=>{
   const p=scanPrompt()
   try{await navigator.clipboard.writeText(p);toast('Prompt copied. Paste it into Claude with your photo.')}
-  catch(e){$('#promptText').textContent=p;$('#promptText').closest('details').open=true;toast('Copy it from the box below.')}
+  catch(e){const el=$('#promptText');el.textContent=p;el.hidden=false;toast('Copy it from the box below.')}
 })
-$('#scanBox details').addEventListener('toggle',e=>{if(e.target.open)$('#promptText').textContent=scanPrompt()})
+$('#scanFile').addEventListener('change',e=>scanPhoto(e.target.files[0]))
 $('#importBtn').addEventListener('click',importReply)
 $('#starterBtn').addEventListener('click',loadStarter)
 $('#acct').addEventListener('click',()=>user?firebase.auth().signOut():signIn())
@@ -759,7 +814,7 @@ function connect(){
   firebase.auth().getRedirectResult().catch(()=>{})
   firebase.auth().onAuthStateChanged(u=>{
     user=u;drawAcct();stop()
-    $('#photoBox').hidden=!u
+    $('#photoBox').hidden=!u;$('#scanPick').hidden=!u
     if(u){sys('');start()}
     else sys('Sign in with Google to see our bar and save recipes. You can still browse every recipe.')
   })
