@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#150b0e);--ink:light-dark(#21141a,#f6eef0);--soft:light-dark(#6e5a60,#bba8ad);--line:light-dark(#ecdfe3,#36242b);--card:light-dark(#ffffff,#1f1218);--wine:light-dark(#6a1830,#4a0f20);--blush:light-dark(#f8eaee,#2b1720);--lime:#d4e85c;--limeink:#1d2400;--bad:light-dark(#a8271f,#ff8f86);--ok:light-dark(#2d6a2f,#a3d99a)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#150b0e);--ink:light-dark(#21141a,#f6eef0);--soft:light-dark(#6e5a60,#bba8ad);--line:light-dark(#ecdfe3,#36242b);--card:light-dark(#ffffff,#1f1218);--wine:light-dark(#6a1830,#4a0f20);--art:light-dark(#6a1830,#f0b8c6);--blush:light-dark(#f8eaee,#2b1720);--lime:#d4e85c;--limeink:#1d2400;--bad:light-dark(#a8271f,#ff8f86);--ok:light-dark(#2d6a2f,#a3d99a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -81,7 +81,7 @@ main{padding:20px 0 64px}
 .card{display:flex;flex-direction:column;text-align:left;padding:0;cursor:pointer;border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden}
 .ph{aspect-ratio:4/5;background:var(--blush);display:grid;place-items:center;overflow:hidden;position:relative}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
-.ph>svg{width:52%;color:var(--wine);opacity:.75}
+.ph>svg{width:52%;color:var(--art)}
 .badge{position:absolute;right:10px;top:10px;background:var(--lime);color:var(--limeink);font-size:13px;font-weight:600;padding:3px 10px;border-radius:12px}
 .badge.ours{background:var(--wine);color:#fff}
 .heart{position:absolute;left:8px;top:8px;width:44px;height:44px;border-radius:22px;border:0;padding:0;background:#00000059;display:grid;place-items:center}
@@ -200,7 +200,7 @@ label.f textarea{min-height:150px;resize:vertical}
 @media(min-width:900px){.sheet{align-items:center}.panel{border-radius:22px}}
 .hero{position:relative;aspect-ratio:16/10;background:var(--blush);display:grid;place-items:center;overflow:hidden}
 .hero img{width:100%;height:100%;object-fit:cover}
-.hero>svg{width:26%;max-height:80%;color:var(--wine);opacity:.75}
+.hero>svg{width:26%;max-height:80%;color:var(--art)}
 .close{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:22px;border:0;background:#000a;color:#fff;font-size:22px}
 .pbody{padding:20px;display:grid;gap:18px}
 .pbody h2{font-size:clamp(30px,5vw,42px)}
