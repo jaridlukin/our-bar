@@ -81,7 +81,7 @@ main{padding:20px 0 64px}
 .card{display:flex;flex-direction:column;text-align:left;padding:0;cursor:pointer;border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden}
 .ph{aspect-ratio:4/5;background:var(--blush);display:grid;place-items:center;overflow:hidden;position:relative}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
-.ph>svg{width:44%;color:var(--wine);opacity:.55}
+.ph>svg{width:52%;color:var(--wine);opacity:.75}
 .badge{position:absolute;right:10px;top:10px;background:var(--lime);color:var(--limeink);font-size:13px;font-weight:600;padding:3px 10px;border-radius:12px}
 .badge.ours{background:var(--wine);color:#fff}
 .heart{position:absolute;left:8px;top:8px;width:44px;height:44px;border-radius:22px;border:0;padding:0;background:#00000059;display:grid;place-items:center}
@@ -174,7 +174,7 @@ label.f textarea{min-height:150px;resize:vertical}
       <label class="f">Name<input id="fName" required></label>
       <label class="f">Description<input id="fDesc"></label>
       <div class="row2">
-        <label class="f">Glass<input id="fGlass" placeholder="Coupe"></label>
+        <label class="f">Glass<input id="fGlass" placeholder="Coupe" list="glasses"></label><datalist id="glasses"><option>Coupe<option>Martini glass<option>Nick and Nora<option>Rocks glass<option>Highball<option>Collins<option>Wine glass<option>Champagne flute<option>Margarita glass<option>Hurricane glass<option>Copper mug<option>Mug<option>Tiki mug<option>Beer mug<option>Shot glass<option>Snifter<option>Julep cup<option>Punch bowl</datalist>
         <label class="f">Ice<input id="fIce" placeholder="Large cube"></label>
         <label class="f">Method<input id="fTech" placeholder="Stir"></label>
         <label class="f">Garnish<input id="fGar" placeholder="Orange peel"></label>
@@ -200,7 +200,7 @@ label.f textarea{min-height:150px;resize:vertical}
 @media(min-width:900px){.sheet{align-items:center}.panel{border-radius:22px}}
 .hero{position:relative;aspect-ratio:16/10;background:var(--blush);display:grid;place-items:center;overflow:hidden}
 .hero img{width:100%;height:100%;object-fit:cover}
-.hero>svg{width:22%;color:var(--wine);opacity:.5}
+.hero>svg{width:26%;max-height:80%;color:var(--wine);opacity:.75}
 .close{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:22px;border:0;background:#000a;color:#fff;font-size:22px}
 .pbody{padding:20px;display:grid;gap:18px}
 .pbody h2{font-size:clamp(30px,5vw,42px)}
@@ -236,7 +236,29 @@ label.f textarea{min-height:150px;resize:vertical}
 {
 const $=s=>document.querySelector(s)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
-const GLASS='<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M10 10h44L32 34z"/><path d="M32 34v18M20 54h24"/><path d="M17 17h30"/></svg>'
+// Line drawings of glassware, shown when a recipe has no photo
+const ART={
+coupe:'<path d="M10 18h44c0 9-9.8 15-22 15S10 27 10 18z"/><path d="M14 22h36"/><path d="M32 33v17M22 52h20"/>',
+martini:'<path d="M10 14h44L32 36z"/><path d="M16 19h32"/><path d="M32 36v14M22 52h20"/>',
+nick:'<path d="M20 12h24v6c0 7.7-5.4 13-12 13s-12-5.3-12-13z"/><path d="M20.5 18h23"/><path d="M32 31v19M23 52h18"/>',
+rocks:'<path d="M16 22h32l-3 30H19z"/><path d="M17.3 32h29.4"/><rect x="24" y="36" width="10" height="10" rx="1.5"/>',
+highball:'<path d="M21 10h22l-2 44H23z"/><path d="M21.6 22h20.8"/><path d="M38 4l-5 26"/>',
+wine:'<path d="M19 8h26c1 3 1 6 1 9 0 10-6.3 17-14 17s-14-7-14-17c0-3 0-6 1-9z"/><path d="M18.4 18h27.2"/><path d="M32 34v16M22 52h20"/>',
+flute:'<path d="M26 6h12l-1 22c0 4-2.2 7-5 7s-5-3-5-7z"/><path d="M26.5 14h11"/><path d="M32 35v15M24 52h16"/>',
+margarita:'<path d="M8 12h48c0 6-6 9-13 9h-4c-2 0-3 2-3 4 0 4-2 7-4 7s-4-3-4-7c0-2-1-4-3-4h-4c-7 0-13-3-13-9z"/><path d="M32 32v18M22 52h20"/>',
+hurricane:'<path d="M22 6h20c-1 6-4 9-4 14 0 5 6 8 6 15 0 6-5 10-12 10s-12-4-12-10c0-7 6-10 6-15 0-5-3-8-4-14z"/><path d="M32 45v5M23 52h18"/>',
+mule:'<path d="M16 16h26l-1 34a3 3 0 0 1-3 3H20a3 3 0 0 1-3-3z"/><path d="M41.6 22h4.9a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5h-5.3"/><path d="M16.3 24h25.4M16.8 44h24.4"/>',
+mug:'<path d="M14 20h28v28a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z"/><path d="M42 26h4a6 6 0 0 1 6 6v4a6 6 0 0 1-6 6h-4"/><path d="M22 15c-2-2 2-4 0-7M30 15c-2-2 2-4 0-7"/>',
+tiki:'<path d="M18 8h28l-2 44H20z"/><path d="M24 20h5M35 20h5"/><path d="M27 28h10v8H27z"/><path d="M23 44h18"/>',
+beer:'<path d="M14 16h28v36H14z"/><path d="M42 22h5a5 5 0 0 1 5 5v12a5 5 0 0 1-5 5h-5"/><path d="M14 16c2-5 6-6 9-3 2-4 7-4 9 0 3-3 8-2 10 3"/><path d="M22 24v20M30 24v20"/>',
+shot:'<path d="M22 26h20l-2 24H24z"/><path d="M23 34h18"/>',
+snifter:'<path d="M23 12h18c4.5 4 8 9 8 16 0 9-7.6 16-17 16s-17-7-17-16c0-7 3.5-12 8-16z"/><path d="M15.6 32h32.8"/><path d="M32 44v6M22 52h20"/>',
+julep:'<path d="M18 14h28l-3 38H21z"/><path d="M18 14c3 2 6-1 9 0s6 2 9 0 7-1 10 0"/><path d="M31 14c-3-5 0-9 4-9 0 4-1 7-4 9zM31 14c-4-2-8-1-9 2 3 1 6 1 9-2z"/>',
+punch:'<path d="M8 24h48c0 12-10.7 20-24 20S8 36 8 24z"/><path d="M12 30h40"/><path d="M24 44l-2 6h20l-2-6"/><path d="M44 24l7-14"/>'
+}
+const GLASS_RULES=[[/julep/,'julep'],[/mule|copper/,'mule'],[/tiki/,'tiki'],[/hurricane|poco grande/,'hurricane'],[/margarita/,'margarita'],[/nick/,'nick'],[/snifter|balloon/,'snifter'],[/shot/,'shot'],[/punch|pitcher|bowl/,'punch'],[/beer|stein|pint|pilsner/,'beer'],[/flute|tulip/,'flute'],[/saucer|coupe/,'coupe'],[/martini|cocktail|daiquiri/,'martini'],[/wine|goblet|cauldron/,'wine'],[/rock|old fashioned|tumbler|smoked|lowball/,'rocks'],[/tall|highball|collins|mojito|zombie|jar|beaker|sling/,'highball'],[/irish|toddy|mug|coffee|cup|tea/,'mug']]
+function glassKind(g){g=String(g||'').toLowerCase();for(const [re,k] of GLASS_RULES)if(re.test(g))return k;return 'coupe'}
+function glassArt(g){return `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${esc(glassKind(g))} glass">${ART[glassKind(g)]}</svg>`}
 const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.8 1.3-1.7 2.9-2.8 4.9-2.8 3.5 0 5.7 3.5 4.4 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>'
 const SKIP=new Set(['garnish','additional'])
 const STAPLE=new Set(['ice','water','crushed ice','cracked ice','ice cube','hot water','cold water','still water','pebble ice'])
@@ -382,7 +404,7 @@ function heart(r){const f=favs.has(r.id);return `<button class="heart" data-togf
 function card(r){
   const s=stat.get(r.id)||{miss:[]}
   const img=imgOf(r)
-  const ph=img?`<img loading="lazy" decoding="async" src="${esc(img)}" alt="">`:GLASS
+  const ph=img?`<img loading="lazy" decoding="async" src="${esc(img)}" alt="">`:glassArt(r.g)
   const n=r.ing.filter(i=>!i.skip).length
   let line=''
   if(s.miss.length===0&&n)line='<p class="have">You have everything</p>'
@@ -479,7 +501,7 @@ function drawSheet(){
   const steps=(r.ins||[]).map(t=>`<li>${esc(t)}</li>`).join('')
   const vars=(r.v||[]).map(v=>`<div class="var"><b>${esc(v.n)}</b>${v.d?`<p>${esc(v.d)}</p>`:''}${(v.m||[]).length?`<p>${esc(v.m.join(' · '))}</p>`:''}</div>`).join('')
   const status=s.miss.length===0?'<span style="color:var(--ok);font-weight:600">You have everything for this one.</span>':`<span style="color:var(--bad);font-weight:600">Missing ${esc(s.miss.map(i=>i.n).join(', '))}</span>`
-  $('#panel').innerHTML=`<div class="hero">${img?`<img src="${esc(img)}" alt="">`:GLASS}${heart(r)}<button class="close" aria-label="Close">×</button></div>
+  $('#panel').innerHTML=`<div class="hero">${img?`<img src="${esc(img)}" alt="">`:glassArt(r.g)}${heart(r)}<button class="close" aria-label="Close">×</button></div>
   <div class="pbody">
     <div><h2 id="dName">${esc(r.n)}</h2><p class="by">${r.ours?'Our recipe':'Library'}${r.a?' · '+esc(r.a):''}</p></div>
     ${r.d?`<p style="margin:0">${esc(r.d)}</p>`:''}
