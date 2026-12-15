@@ -301,7 +301,9 @@ function sys(t){const el=$('#sysNote');el.textContent=t;el.hidden=!t}
 function prep(r,ours){
   const ing=(r.ing||[]).map(i=>{
     const p=(i.p||'').toLowerCase(),n=norm(i.n)
-    const c=i.c||(vocab.get(n)||{}).c||''
+    let c=i.c||(vocab.get(n)||{}).c||''
+    // our own recipes have no ids: work one out ("Plymouth Gin" is a gin) when the answer is clear
+    if(!c&&n&&vocab.size){const d=canonFor({name:i.n});if(d.length===1)c=d[0]}
     const skip=!!i.o||SKIP.has(p)||group(c)==='garnish'||STAPLE.has(n)||!n
     const alts=[...String(i.n||'').split('/'),...(i.sub||[])].map(toks).filter(a=>a.length)
     const strict=!!c&&!LOOSE.test(c)
@@ -451,6 +453,7 @@ function render(){
   e.hidden=false
   if(!lib.length)e.innerHTML='<h3>Loading recipes…</h3>'
   else if(!bar.size&&view!=='all')e.innerHTML='<h3>Your bar is empty</h3><p>Add what you have on the shelf and this fills up.</p><p><a class="btn pri" href="#bar" style="display:inline-flex;align-items:center;text-decoration:none">Stock my bar</a></p>'
+  else if(view!=='all'&&listFor('all').length){const n=listFor('all').length;e.innerHTML=`<h3>None of these are ${view==='make'?'ready to make':'one bottle away'}</h3><p>${n} recipe${n===1?'':'s'} match${n===1?'es':''} this filter across everything.</p><p><a class="btn pri" href="#all" style="display:inline-flex;align-items:center;text-decoration:none">Show ${n===1?'it':'them'} in All recipes</a></p>`}
   else e.innerHTML='<h3>Nothing here yet</h3><p>Try a different search or filter.</p>'
 }
 
