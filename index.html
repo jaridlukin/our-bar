@@ -46,6 +46,7 @@ button{cursor:pointer}
 .tabs a{flex:none;color:#f6dde3;text-decoration:none;padding:10px 16px;border-radius:22px;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center;gap:8px}
 .tabs a[aria-current=page]{background:var(--lime);color:var(--limeink)}
 .tabs .n{font-size:13px;opacity:.85}
+.tabs .sep{flex:none;width:1px;margin:8px 6px;background:#ffffff59}
 </style>
 <header class="top">
   <div class="wrap">
@@ -57,9 +58,10 @@ button{cursor:pointer}
       <input id="q" type="search" placeholder="Search drinks, ingredients, tags" autocomplete="off" aria-label="Search recipes">
     </form>
     <nav class="tabs" aria-label="Views">
+      <a href="#all" data-v="all">All recipes <span class="n" id="nAll"></span></a>
       <a href="#make" data-v="make">Make now <span class="n" id="nMake"></span></a>
       <a href="#almost" data-v="almost">One away <span class="n" id="nAlmost"></span></a>
-      <a href="#all" data-v="all">All recipes <span class="n" id="nAll"></span></a>
+      <span class="sep" aria-hidden="true"></span>
       <a href="#bar" data-v="bar">My bar <span class="n" id="nBar"></span></a>
       <a href="#add" data-v="add">Add recipe</a>
     </nav>
