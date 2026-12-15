@@ -38,8 +38,6 @@ button{cursor:pointer}
 .acct{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff55;background:transparent;color:#fff;font-weight:600;font-size:14px;margin-top:14px}
 .brand{display:flex;align-items:baseline;gap:12px;flex:1;flex-wrap:wrap;padding-top:14px}
 .brand h1{font-size:clamp(32px,6vw,48px);color:#fff}
-.stats{color:#f1d9df;font-size:15px}
-.stats b{color:var(--lime);font-weight:600}
 .search{display:flex;gap:8px;padding:14px 0 10px}
 .search input{flex:1;min-height:48px;border-radius:24px;border:0;padding:0 20px;font-size:16px;background:#fff;color:#21141a}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 14px;scrollbar-width:none}
@@ -51,7 +49,7 @@ button{cursor:pointer}
 <header class="top">
   <div class="wrap">
     <div class="bar1">
-      <div class="brand"><h1>J&amp;J's Bar</h1><span class="stats" id="stats">Loading the recipe library…</span></div>
+      <div class="brand"><h1>J&amp;J's Bar</h1></div>
       <button class="acct" id="acct" type="button" hidden>Sign in</button>
     </div>
     <form class="search" id="searchForm" role="search">
@@ -440,7 +438,6 @@ function render(){
   $('#nAlmost').textContent=lib.length?a:''
   $('#nAll').textContent=all.length||''
   $('#nBar').textContent=bar.size||''
-  if(lib.length)$('#stats').innerHTML=`<b>${m}</b> drinks ready · <b>${a}</b> one bottle away · ${all.length.toLocaleString()} recipes`
   if(view==='bar')return renderBar()
   if(view==='add')return
   const T={make:['Make now','Drinks you can pour with what\'s on the shelf.'],almost:['One away','Each of these needs just one more ingredient.'],all:['All recipes','The whole library plus everything we\'ve added.']}
@@ -684,7 +681,7 @@ async function loadLibrary(){
     const res=await fetch('recipes.json')
     if(!res.ok)throw new Error(res.status)
     const reader=res.body.getReader();const parts=[];let got=0
-    for(;;){const {done,value}=await reader.read();if(done)break;parts.push(value);got+=value.length;$('#stats').textContent=`Loading the recipe library… ${(got/1e6).toFixed(1)} MB`}
+    for(;;){const {done,value}=await reader.read();if(done)break;parts.push(value);got+=value.length;{const h=$('#empty h3');if(h)h.textContent=`Loading recipes… ${(got/1e6).toFixed(1)} MB`}}
     const text=new TextDecoder().decode(await new Blob(parts).arrayBuffer())
     const raw=JSON.parse(text)
     for(const r of raw)for(const i of r.ing||[]){
@@ -700,7 +697,7 @@ async function loadLibrary(){
     $('#vocab').innerHTML=[...vocab.values()].filter(v=>group(v.c)!=='garnish').sort((a,b)=>b.n-a.n).map(v=>`<option value="${esc(v.name)}">`).join('')
     lib=raw.map(r=>prep(r,false))
     rebuild()
-  }catch(e){$('#stats').textContent='The recipe library didn\'t load. Reload to try again.'}
+  }catch(e){sys('The recipe library didn\'t load. Reload to try again.')}
 }
 function watch(col,fn){
   let done=false
