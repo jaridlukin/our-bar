@@ -1,0 +1,382 @@
+[
+ {
+  "name": "Lillet Blanc",
+  "canon": [
+   "vermouth.other_vermouth_aromatized_wine"
+  ]
+ },
+ {
+  "name": "Aromatic Bitters",
+  "canon": [
+   "bitters.aromatic_angostura_bitters"
+  ]
+ },
+ {
+  "name": "Campari",
+  "canon": [
+   "liqueur.campari"
+  ]
+ },
+ {
+  "name": "Buffalo Trace Bourbon Cream",
+  "canon": [
+   "liqueur.cream_liqueur"
+  ]
+ },
+ {
+  "name": "Green Chartreuse",
+  "canon": [
+   "liqueur.herbal_liqueur"
+  ]
+ },
+ {
+  "name": "Jim Beam Red Stag",
+  "canon": [
+   "spirits.whiskey.flavored"
+  ]
+ },
+ {
+  "name": "Yellow Chartreuse",
+  "canon": [
+   "liqueur.herbal_liqueur"
+  ]
+ },
+ {
+  "name": "Bénédictine B&B",
+  "canon": [
+   "liqueur.benedictine_liqueur"
+  ]
+ },
+ {
+  "name": "Patrón XO Cafe",
+  "canon": [
+   "liqueur.coffee_liqueur"
+  ]
+ },
+ {
+  "name": "Chambord (Black Raspberry Liqueur)",
+  "canon": [
+   "liqueur.raspberry_liqueur"
+  ]
+ },
+ {
+  "name": "Brugal Añejo Superior (Ron Dominicano)",
+  "canon": [
+   "spirits.rum"
+  ]
+ },
+ {
+  "name": "Empress 1908 Elderflower Rose Gin",
+  "canon": [
+   "spirits.gin.flavored"
+  ]
+ },
+ {
+  "name": "Casamigos Tequila Reposado",
+  "canon": [
+   "spirits.tequila"
+  ]
+ },
+ {
+  "name": "Disaronno Originale",
+  "canon": [
+   "liqueur.amaretto_liqueur"
+  ]
+ },
+ {
+  "name": "Cointreau",
+  "canon": [
+   "liqueur.orange_liqueur"
+  ]
+ },
+ {
+  "name": "Licor 43",
+  "canon": [
+   "liqueur.licor_43_liqueur"
+  ]
+ },
+ {
+  "name": "Branson Phantom Cognac",
+  "canon": [
+   "spirits.brandy_cognac"
+  ]
+ },
+ {
+  "name": "Tanqueray No. Ten Gin",
+  "canon": [
+   "spirits.gin"
+  ]
+ },
+ {
+  "name": "Lo-Fi Aperitifs Dry Vermouth",
+  "canon": [
+   "vermouth.dry_vermouth"
+  ]
+ },
+ {
+  "name": "Lo-Fi Aperitifs Sweet Vermouth",
+  "canon": [
+   "vermouth.sweet_vermouth"
+  ]
+ },
+ {
+  "name": "Hiram Walker Triple Sec",
+  "canon": [
+   "liqueur.orange_liqueur"
+  ]
+ },
+ {
+  "name": "Aperol",
+  "canon": [
+   "liqueur.aperol"
+  ]
+ },
+ {
+  "name": "Leblon Cachaça",
+  "canon": [
+   "spirits.cacha_a"
+  ]
+ },
+ {
+  "name": "Llord's Root Beer Schnapps",
+  "canon": [
+   "liqueur.liqueur_other_brand"
+  ]
+ },
+ {
+  "name": "Luxardo Maraschino (Originale)",
+  "canon": [
+   "liqueur.maraschino_liqueur"
+  ]
+ },
+ {
+  "name": "Kahlúa The Original",
+  "canon": [
+   "liqueur.coffee_liqueur"
+  ]
+ },
+ {
+  "name": "Midori Melon Liqueur",
+  "canon": [
+   "liqueur.melon_liqueur"
+  ]
+ },
+ {
+  "name": "Pimm's No. 1 Cup",
+  "canon": [
+   "liqueur.pimm_s_no_1_liqueur"
+  ]
+ },
+ {
+  "name": "Teremana Tequila Reposado",
+  "canon": [
+   "spirits.tequila"
+  ]
+ },
+ {
+  "name": "Demonio de los Andes Pisco Acholado",
+  "canon": [
+   "spirits.brandy_cognac"
+  ]
+ },
+ {
+  "name": "Italicus Rosolio di Bergamotto",
+  "canon": [
+   "liqueur.aperitivo_bitter_liqueur"
+  ]
+ },
+ {
+  "name": "St-Germain Elderflower Liqueur",
+  "canon": [
+   "liqueur.elderflower_liqueur"
+  ]
+ },
+ {
+  "name": "Lo-Fi Aperitifs Gentian Amaro",
+  "canon": [
+   "liqueur.amaro_liqueur"
+  ]
+ },
+ {
+  "name": "Grey Goose L'Orange (orange-flavored vodka)",
+  "canon": [
+   "spirits.vodka.flavored"
+  ]
+ },
+ {
+  "name": "Grey Goose Berry Rouge (vodka)",
+  "canon": [
+   "spirits.vodka.flavored"
+  ]
+ },
+ {
+  "name": "Absente Absinthe Refined",
+  "canon": [
+   "spirits.absinthe_anise_spirit"
+  ]
+ },
+ {
+  "name": "Kirkland Signature Vodka",
+  "canon": [
+   "spirits.vodka"
+  ]
+ },
+ {
+  "name": "Sagamore Rye Double Oak",
+  "canon": [
+   "spirits.whiskey"
+  ]
+ },
+ {
+  "name": "Bacardi Superior (White Rum)",
+  "canon": [
+   "spirits.rum"
+  ]
+ },
+ {
+  "name": "Maker's Mark Kentucky Straight Bourbon Whisky",
+  "canon": [
+   "spirits.whiskey"
+  ]
+ },
+ {
+  "name": "Bacardi Gold Rum",
+  "canon": [
+   "spirits.rum"
+  ]
+ },
+ {
+  "name": "Kirkland Tequila Reposado",
+  "canon": [
+   "spirits.tequila"
+  ]
+ },
+ {
+  "name": "Frangelico Liqueur",
+  "canon": [
+   "liqueur.hazelnut_liqueur"
+  ]
+ },
+ {
+  "name": "Kirkland Signature London Dry Gin",
+  "canon": [
+   "spirits.gin"
+  ]
+ },
+ {
+  "name": "Amaretto",
+  "canon": [
+   "liqueur.amaretto_liqueur"
+  ]
+ },
+ {
+  "name": "Heering Cherry Liqueur",
+  "canon": [
+   "liqueur.cherry_liqueur"
+  ]
+ },
+ {
+  "name": "Cointreau/Grand Marnier/Triple Sec/Orange Liqueur",
+  "canon": [
+   "liqueur.orange_liqueur"
+  ]
+ },
+ {
+  "name": "Grey Goose Vodka",
+  "canon": [
+   "spirits.vodka"
+  ]
+ },
+ {
+  "name": "Vermouth",
+  "canon": []
+ },
+ {
+  "name": "Whiskey",
+  "canon": []
+ },
+ {
+  "name": "Gin",
+  "canon": []
+ },
+ {
+  "name": "Tequila",
+  "canon": []
+ },
+ {
+  "name": "Brandy",
+  "canon": []
+ },
+ {
+  "name": "Vodka",
+  "canon": []
+ },
+ {
+  "name": "Rum",
+  "canon": []
+ },
+ {
+  "name": "Club Soda",
+  "canon": [
+   "soda.club_soda_sparkling_water"
+  ]
+ },
+ {
+  "name": "Chilled Soda Water",
+  "canon": [
+   "soda.club_soda_sparkling_water"
+  ]
+ },
+ {
+  "name": "Fever-Tree Elderflower Tonic Water",
+  "canon": [
+   "soda.tonic_water.flavored"
+  ]
+ },
+ {
+  "name": "Maple Syrup",
+  "canon": [
+   "syrup.maple_birch"
+  ]
+ },
+ {
+  "name": "Simple Syrup",
+  "canon": [
+   "syrup.simple_sugar_syrup"
+  ]
+ },
+ {
+  "name": "Egg White",
+  "canon": [
+   "egg.egg"
+  ]
+ },
+ {
+  "name": "Fresh Lime Juice",
+  "canon": [
+   "juice.lime_juice"
+  ]
+ },
+ {
+  "name": "Fresh Lemon Juice",
+  "canon": [
+   "juice.lemon_juice"
+  ]
+ },
+ {
+  "name": "Soda",
+  "canon": []
+ },
+ {
+  "name": "Tonic Water",
+  "canon": []
+ },
+ {
+  "name": "Lime Juice",
+  "canon": []
+ },
+ {
+  "name": "Lemon Juice",
+  "canon": []
+ }
+]

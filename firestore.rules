@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Only the two of us can read or change the bar, our recipes, photos and favorites.
+    function isUs() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in ['EMAIL_1', 'EMAIL_2'];
+    }
+    match /{collection}/{doc} {
+      allow read, write: if isUs()
+        && collection in ['bar', 'recipes', 'favs', 'photos'];
+    }
+  }
+}
