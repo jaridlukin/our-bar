@@ -78,13 +78,16 @@ main{padding:20px 0 64px}
 .chip small{color:var(--soft);margin-left:4px}
 .chip[aria-pressed=true] small{color:#f1d9df}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:18px}
-.card{display:flex;flex-direction:column;text-align:left;padding:0;border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden}
+.card{display:flex;flex-direction:column;text-align:left;padding:0;cursor:pointer;border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden}
 .ph{aspect-ratio:4/5;background:var(--blush);display:grid;place-items:center;overflow:hidden;position:relative}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
-.ph svg{width:44%;color:var(--wine);opacity:.55}
-.badge{position:absolute;left:10px;top:10px;background:var(--lime);color:var(--limeink);font-size:13px;font-weight:600;padding:3px 10px;border-radius:12px}
+.ph>svg{width:44%;color:var(--wine);opacity:.55}
+.badge{position:absolute;right:10px;top:10px;background:var(--lime);color:var(--limeink);font-size:13px;font-weight:600;padding:3px 10px;border-radius:12px}
 .badge.ours{background:var(--wine);color:#fff}
-.fav{position:absolute;right:10px;top:8px;color:var(--lime);font-size:22px;text-shadow:0 1px 3px #0008}
+.heart{position:absolute;left:8px;top:8px;width:44px;height:44px;border-radius:22px;border:0;padding:0;background:#00000059;display:grid;place-items:center}
+.heart svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round}
+.heart[aria-pressed=true] svg{fill:#ff4d6d;stroke:#ff4d6d}
+.hero .heart{left:12px;top:12px}
 .cb{padding:12px 14px 14px;display:grid;gap:4px}
 .cb h3{font-size:19px}
 .meta{margin:0;color:var(--soft);font-size:14px}
@@ -197,7 +200,7 @@ label.f textarea{min-height:150px;resize:vertical}
 @media(min-width:900px){.sheet{align-items:center}.panel{border-radius:22px}}
 .hero{position:relative;aspect-ratio:16/10;background:var(--blush);display:grid;place-items:center;overflow:hidden}
 .hero img{width:100%;height:100%;object-fit:cover}
-.hero svg{width:22%;color:var(--wine);opacity:.5}
+.hero>svg{width:22%;color:var(--wine);opacity:.5}
 .close{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:22px;border:0;background:#000a;color:#fff;font-size:22px}
 .pbody{padding:20px;display:grid;gap:18px}
 .pbody h2{font-size:clamp(30px,5vw,42px)}
@@ -234,6 +237,7 @@ label.f textarea{min-height:150px;resize:vertical}
 const $=s=>document.querySelector(s)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
 const GLASS='<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M10 10h44L32 34z"/><path d="M32 34v18M20 54h24"/><path d="M17 17h30"/></svg>'
+const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.8 1.3-1.7 2.9-2.8 4.9-2.8 3.5 0 5.7 3.5 4.4 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>'
 const SKIP=new Set(['garnish','additional'])
 const STAPLE=new Set(['ice','water','crushed ice','cracked ice','ice cube','hot water','cold water','still water','pebble ice'])
 const DROP=/\b(fresh|freshly|squeezed|homemade|good|quality|premium|chilled)\b/g
@@ -358,6 +362,23 @@ function counts(){
   for(const r of all){const s=stat.get(r.id);if(!s||!s.need)continue;if(!s.miss.length)m++;else if(s.miss.length===1)a++}
   return {m,a}
 }
+const BOOZE=new Set(['spirits','liqueur','vermouth','wine_sparkling','beer_cider'])
+const BOOZE_P=new Set(['spirit','liqueur','wine','beer'])
+// the alcohols in a drink, named plainly ("Sipsmith London Dry Gin" reads "Gin")
+function booze(r){
+  const out=[]
+  for(const i of r.ing){
+    if(i.o)continue
+    const g=group(i.c)
+    if(!(g?BOOZE.has(g):BOOZE_P.has(String(i.p||'').toLowerCase())))continue
+    let n=String(i.n||'')
+    if(i.strict&&canonName.get(i.c)&&(n.includes('/')||n.split(/\s+/).length>3))n=canonName.get(i.c)
+    n=n.split('/').pop().trim()
+    if(n&&!out.some(o=>o.toLowerCase()===n.toLowerCase()))out.push(n)
+  }
+  return out
+}
+function heart(r){const f=favs.has(r.id);return `<button class="heart" data-togfav="${esc(r.id)}" aria-pressed="${f}" aria-label="${f?'Remove from favorites':'Add to favorites'}">${HEART}</button>`}
 function card(r){
   const s=stat.get(r.id)||{miss:[]}
   const img=imgOf(r)
@@ -366,7 +387,8 @@ function card(r){
   let line=''
   if(s.miss.length===0&&n)line='<p class="have">You have everything</p>'
   else if(s.miss.length)line=`<p class="miss">Missing ${esc(s.miss.slice(0,2).map(i=>i.n).join(', '))}${s.miss.length>2?' +'+(s.miss.length-2):''}</p>`
-  return `<button class="card" data-id="${esc(r.id)}"><div class="ph">${ph}${r.ours?'<span class="badge ours">Ours</span>':''}${favs.has(r.id)?'<span class="fav" aria-label="Favorite">★</span>':''}</div><div class="cb"><h3>${esc(r.n)}</h3><p class="meta">${n} ingredient${n===1?'':'s'}${r.t?' · '+esc(r.t):''}</p>${line}</div></button>`
+  const alc=booze(r)
+  return `<div class="card" role="button" tabindex="0" data-id="${esc(r.id)}"><div class="ph">${ph}${heart(r)}${r.ours?'<span class="badge ours">Ours</span>':''}</div><div class="cb"><h3>${esc(r.n)}</h3><p class="meta">${alc.length?esc(alc.join(' · ')):'Zero proof'}</p>${line}</div></div>`
 }
 function renderUnlock(){
   const box=$('#unlock')
@@ -384,7 +406,7 @@ function renderUnlock(){
 }
 function renderFilters(){
   const f=[['any','Everything'],['library','Library'],['ours','Our recipes']]
-  $('#filters').innerHTML=f.map(([k,t])=>`<button class="chip" data-src="${k}" aria-pressed="${src===k}">${t}</button>`).join('')+`<button class="chip" data-fav aria-pressed="${onlyFav}">★ Favorites</button>`
+  $('#filters').innerHTML=f.map(([k,t])=>`<button class="chip" data-src="${k}" aria-pressed="${src===k}">${t}</button>`).join('')+`<button class="chip" data-fav aria-pressed="${onlyFav}">♥ Favorites</button>`
 }
 function render(){
   const {m,a}=counts()
@@ -457,7 +479,7 @@ function drawSheet(){
   const steps=(r.ins||[]).map(t=>`<li>${esc(t)}</li>`).join('')
   const vars=(r.v||[]).map(v=>`<div class="var"><b>${esc(v.n)}</b>${v.d?`<p>${esc(v.d)}</p>`:''}${(v.m||[]).length?`<p>${esc(v.m.join(' · '))}</p>`:''}</div>`).join('')
   const status=s.miss.length===0?'<span style="color:var(--ok);font-weight:600">You have everything for this one.</span>':`<span style="color:var(--bad);font-weight:600">Missing ${esc(s.miss.map(i=>i.n).join(', '))}</span>`
-  $('#panel').innerHTML=`<div class="hero">${img?`<img src="${esc(img)}" alt="">`:GLASS}<button class="close" aria-label="Close">×</button></div>
+  $('#panel').innerHTML=`<div class="hero">${img?`<img src="${esc(img)}" alt="">`:GLASS}${heart(r)}<button class="close" aria-label="Close">×</button></div>
   <div class="pbody">
     <div><h2 id="dName">${esc(r.n)}</h2><p class="by">${r.ours?'Our recipe':'Library'}${r.a?' · '+esc(r.a):''}</p></div>
     ${r.d?`<p style="margin:0">${esc(r.d)}</p>`:''}
@@ -466,7 +488,7 @@ function drawSheet(){
     <div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Ingredients</h3><span class="chips" style="margin:0"><button class="chip" data-units="oz" aria-pressed="${units==='oz'}">oz</button><button class="chip" data-units="ml" aria-pressed="${units==='ml'}">ml</button></span></div><ul class="ilist">${ings}</ul></div>
     ${steps?`<div><h3>Steps</h3><ol class="steps">${steps}</ol></div>`:''}
     ${vars?`<div><h3>Variations</h3>${vars}</div>`:''}
-    <div class="acts"><button class="btn ${favs.has(r.id)?'lime':''}" data-togfav="${esc(r.id)}">${favs.has(r.id)?'★ Favorite':'☆ Add to favorites'}</button>${r.ours?`<button class="btn" data-edit="${esc(r.id)}">Edit</button><button class="btn" data-del>Delete</button>`:''}</div>
+    <div class="acts">${r.ours?`<button class="btn" data-edit="${esc(r.id)}">Edit</button><button class="btn" data-del>Delete</button>`:''}</div>
     ${confirmDel?`<div class="confirm"><b>Delete ${esc(r.n)}?</b><span>This removes it for both of you.</span><div class="acts"><button class="btn pri" data-delyes>Yes, delete</button><button class="btn" data-delno>Keep it</button></div></div>`:''}
   </div>`
 }
@@ -589,7 +611,7 @@ async function save(ev){
 
 // ---------- events ----------
 document.addEventListener('click',e=>{
-  const t=e.target.closest('button,a');if(!t)return
+  const t=e.target.closest('button,a,.card');if(!t)return
   const d=t.dataset
   if(t.classList.contains('card'))return openRecipe(d.id)
   if(t.classList.contains('close'))return closeSheet()
@@ -607,7 +629,7 @@ document.addEventListener('click',e=>{
   if(d.units){units=d.units;try{localStorage.setItem('units',units)}catch(e){};return drawSheet()}
 })
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()})
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()})
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('card')){e.preventDefault();return openRecipe(e.target.dataset.id)}if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()})
 $('#moreBtn').addEventListener('click',()=>{limit+=PAGE;render()})
 let qt
 $('#q').addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(()=>{if(!['make','almost','all'].includes(view))location.hash='all';limit=PAGE;render()},150)})
