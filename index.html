@@ -609,7 +609,7 @@ function importReply(){
   $('#fName').focus()
 }
 // Read a recipe photo in the app (Gemini via Firebase AI Logic, free tier)
-const MODELS=['gemini-flash-latest','gemini-3.8-flash','gemini-3.7-flash','gemini-3.1-flash-lite']
+const MODELS=['gemini-3.1-flash-lite','gemini-3.8-flash','gemini-flash-latest','gemini-3.7-flash']
 let scanning=false
 function b64(blob){return dataUrl(blob).then(u=>u.slice(u.indexOf(',')+1))}
 async function cropBox(blob,box){
@@ -641,7 +641,7 @@ async function scanPhoto(file){
     const tick=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);if(s>=25)st.textContent=`Still reading… ${s} seconds so far. Dense pages take longer.`},1000)
     try{
       models:for(const m of MODELS){
-        for(const think of ['MINIMAL',null]){
+        for(const think of ['MINIMAL','LOW']){
           try{const r=await barAI.model(m,think).generateContent(parts);out=parseReply(r.response.text());break models}
           catch(e){
             last=e;const t=String(e&&(e.message||e)).toLowerCase()
