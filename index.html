@@ -761,7 +761,11 @@ async function loadLibrary(){
 function watch(col,fn){
   let done=false
   const t=setTimeout(()=>{if(!done)sys('Can\'t reach your saved bar yet. It will appear when the connection comes back.')},10000)
-  unsubs.push(db.collection(col).onSnapshot({includeMetadataChanges:false},s=>{if(!s.metadata.fromCache){done=true;clearTimeout(t);sys('')}fn(s)},e=>{
+  let first=true
+  unsubs.push(db.collection(col).onSnapshot({includeMetadataChanges:true},s=>{
+    if(!s.metadata.fromCache&&!done){done=true;clearTimeout(t);if($('#sysNote').textContent.startsWith('Can\'t reach'))sys('')}
+    if(first||s.docChanges().length){first=false;fn(s)}
+  },e=>{
     done=true;clearTimeout(t)
     sys(e&&e.code==='permission-denied'?'This Google account isn\'t on the guest list. Sign out and use the account that was added.':'Your saved bar couldn\'t be loaded. Reload to try again.')
   }))
