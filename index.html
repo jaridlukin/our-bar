@@ -77,6 +77,11 @@ main.wrap{padding-top:14px;padding-bottom:64px}
 .chip[aria-pressed=true]{background:var(--wine);border-color:var(--wine);color:#fff}
 .chip small{color:var(--soft);margin-left:4px}
 .chip[aria-pressed=true] small{color:#f1d9df}
+.favchip{width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.favchip svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.favchip[aria-pressed=true]{background:#ff4d6d;border-color:#ff4d6d}
+.favchip[aria-pressed=true] svg{fill:#fff;stroke:#fff}
+@media(max-width:420px){#filters{gap:6px}#filters .chip:not(.favchip){padding:0 12px}}
 #scanStatus.busy{display:flex;align-items:center;gap:10px}
 #scanStatus.busy::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--wine);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -476,7 +481,7 @@ function renderUnlock(){
 }
 function renderFilters(){
   const f=[['any','Everything'],['library','Library'],['ours','Our recipes']]
-  $('#filters').innerHTML=f.map(([k,t])=>`<button class="chip" data-src="${k}" aria-pressed="${src===k}">${t}</button>`).join('')+`<button class="chip" data-fav aria-pressed="${onlyFav}">♥ Favorites</button>`
+  $('#filters').innerHTML=f.map(([k,t])=>`<button class="chip" data-src="${k}" aria-pressed="${src===k}">${t}</button>`).join('')+`<button class="chip favchip" data-fav aria-pressed="${onlyFav}" aria-label="Favorites" title="Favorites">${HEART}</button>`
 }
 function renderGlasses(v){
   const c=new Map()
