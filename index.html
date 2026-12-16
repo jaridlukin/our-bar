@@ -239,7 +239,7 @@ label.f textarea{min-height:150px;resize:vertical}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js?v=3"></script>
-<script src="ai.js?v=2"></script>
+<script src="ai.js?v=3"></script>
 <script>
 {
 const $=s=>document.querySelector(s)
@@ -637,13 +637,24 @@ async function scanPhoto(file){
 - Also add "photo_box": the [ymin, xmin, ymax, xmax] box, on a 0 to 1000 scale, around the picture of the finished drink in the image, or null if the image has no picture of the drink.
 - If there is no recipe in the image, reply {"error":"no recipe"}.`,{inlineData:{mimeType:'image/jpeg',data:await b64(img)}}]
     let out=null,last=null
-    for(const m of MODELS){
-      try{const r=await barAI.model(m).generateContent(parts);out=parseReply(r.response.text());break}
-      catch(e){last=e;const t=String(e&&(e.message||e)).toLowerCase();if(!/404|not found|not supported|429|quota|exhausted|unavailable|503/.test(t))break}
-    }
+    const t0=Date.now()
+    const tick=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);if(s>=25)st.textContent=`Still reading… ${s} seconds so far. Dense pages take longer.`},1000)
+    try{
+      models:for(const m of MODELS){
+        for(const think of ['MINIMAL',null]){
+          try{const r=await barAI.model(m,think).generateContent(parts);out=parseReply(r.response.text());break models}
+          catch(e){
+            last=e;const t=String(e&&(e.message||e)).toLowerCase()
+            if(think&&/thinking/.test(t))continue
+            if(/404|not found|not supported|429|quota|exhausted|unavailable|503|500|timeout|timed out|abort|fetch|network|no json|json/.test(t))break
+            break models
+          }
+        }
+      }
+    }finally{clearInterval(tick)}
     if(!out){
       const t=String(last&&(last.message||last)).toLowerCase()
-      st.textContent=/429|quota|exhausted/.test(t)?'Today\'s free scans are used up. Try again tomorrow, or use the Claude app method below.':'Couldn\'t read that photo. Try a clearer one, or use the Claude app method below.'
+      st.textContent=/429|quota|exhausted/.test(t)?'Today\'s free scans are used up. Try again tomorrow, or use the Claude app method below.':'Couldn\'t read that photo. Try again, or use the Claude app method below. (Details: '+String(last&&(last.message||last)).replace(/^.*?\]\s*/,'').slice(0,90)+')'
       return
     }
     if(out.error||!out.name){st.textContent='No recipe found in that photo. Try a clearer screenshot, or type it in.';return}
