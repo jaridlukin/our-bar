@@ -81,7 +81,7 @@ main.wrap{padding-top:14px;padding-bottom:64px}
 .favchip svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
 .favchip[aria-pressed=true]{background:#ff4d6d;border-color:#ff4d6d}
 .favchip[aria-pressed=true] svg{fill:#fff;stroke:#fff}
-@media(max-width:420px){#filters{gap:6px}#filters .chip:not(.favchip){padding:0 12px}}
+@media(max-width:420px){#filters{gap:6px}#filters .chip{font-size:14px}#filters .chip:not(.favchip){padding:0 11px}#filters .favchip{width:40px}}
 #scanStatus.busy{display:flex;align-items:center;gap:10px}
 #scanStatus.busy::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--wine);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
