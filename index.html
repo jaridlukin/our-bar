@@ -77,6 +77,10 @@ main{padding:32px 0 64px}
 .chip[aria-pressed=true]{background:var(--wine);border-color:var(--wine);color:#fff}
 .chip small{color:var(--soft);margin-left:4px}
 .chip[aria-pressed=true] small{color:#f1d9df}
+#scanStatus.busy{display:flex;align-items:center;gap:10px}
+#scanStatus.busy::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--wine);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#scanStatus.busy::before{animation:spin 1.6s linear infinite!important}}
 .glasses{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:4px;margin-top:-6px}
 .gchip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:0 14px 0 8px}
 .gchip svg{width:26px;height:26px;flex:none;color:var(--art)}
@@ -646,7 +650,7 @@ async function cropBox(blob,box){
 async function scanPhoto(file){
   if(scanning||!file)return
   if(!window.barAI){$('#scanStatus').textContent='Scanning isn\'t available right now. Use the Claude app method below.';$('#claudeWay').open=true;return}
-  scanning=true;const st=$('#scanStatus')
+  scanning=true;const st=$('#scanStatus');st.classList.add('busy')
   st.textContent='Reading the recipe… this usually takes 5 to 20 seconds.'
   try{
     const img=await shrink(file,1600)
@@ -681,7 +685,7 @@ async function scanPhoto(file){
     st.textContent=crop?'Filled in, with the drink\'s picture. Check it over, then save.':'Filled in. No drink picture found, so it will show the glass drawing. Check it over, then save.'
     $('#fName').focus()
   }catch(e){st.textContent='Something went wrong reading the photo. Try again.'}
-  finally{scanning=false;$('#scanFile').value='';$('#scanCam').value=''}
+  finally{scanning=false;st.classList.remove('busy');$('#scanFile').value='';$('#scanCam').value=''}
 }
 function showPhoto(f){
   const u=URL.createObjectURL(f)
