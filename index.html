@@ -573,9 +573,9 @@ function drawSheet(){
   const img=imgOf(r)
   const facts=[['Glass',[r.g,r.gc?'chilled':'',r.gr?'rim: '+r.gr:''].filter(Boolean).join(', ')],['Ice',r.ice],['Method',r.t],['Garnish',r.gar]].filter(f=>f[1])
   const ings=r.ing.map(i=>{
-    const st=i.skip?'skip':missKeys.has(i.key)&&!i.skip?'no':''
+    const st=i.skip?(STAPLE.has(norm(i.n))||covered(i)?'':'skip'):missKeys.has(i.key)?'no':''
     const note=[i.o?'optional':'',SKIP.has((i.p||'').toLowerCase())?i.p:'',i.sub&&i.sub.length?'or '+i.sub.join(', '):''].filter(Boolean).join(' · ')
-    return `<li><span class="dot ${st}" aria-label="${st==='no'?'Missing':st==='skip'?'Not counted':'On the shelf'}"></span><span>${esc(i.n)}${note?`<small>${esc(note)}</small>`:''}</span><span class="qty">${qty(i.q,i.u)}${st==='no'?` <button class="plus" data-addbar="${esc(i.n)}">+ Bar</button>`:''}</span></li>`
+    return `<li><span class="dot ${st}" aria-label="${st==='no'?'Missing':st==='skip'?'Not on the shelf, not needed':'On the shelf'}"></span><span>${esc(i.n)}${note?`<small>${esc(note)}</small>`:''}</span><span class="qty">${qty(i.q,i.u)}${st==='no'?` <button class="plus" data-addbar="${esc(i.n)}">+ Bar</button>`:''}</span></li>`
   }).join('')
   const steps=(r.ins||[]).map(t=>`<li>${esc(t)}</li>`).join('')
   const vars=(r.v||[]).map(v=>`<div class="var"><b>${esc(v.n)}</b>${v.d?`<p>${esc(v.d)}</p>`:''}${(v.m||[]).length?`<p>${esc(v.m.join(' · '))}</p>`:''}</div>`).join('')
