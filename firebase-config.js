@@ -8,3 +8,6 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "692132341729",
   appId: "1:692132341729:web:5cfb26fdf8b951af6d14a0"
 };
+
+// reCAPTCHA Enterprise site key for App Check (public by design).
+window.RECAPTCHA_SITE_KEY = "6LenrUguAAAAAH5Sp_hsnPbFkCsb3OXCxuUcUn4w";
