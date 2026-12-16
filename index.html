@@ -174,6 +174,11 @@ label.f textarea{min-height:150px;resize:vertical}
 .thumbs img{width:84px;height:84px;object-fit:cover;border-radius:10px}
 .acts{display:flex;gap:10px;flex-wrap:wrap}
 .status{font-size:15px;color:var(--soft);margin:0}
+.multi{display:grid;gap:8px;margin-top:10px}
+.multi p{margin:0;font-weight:600}
+.multi .list{display:flex;gap:8px;flex-wrap:wrap}
+.multi .chip[aria-pressed=true]{background:var(--wine);border-color:var(--wine);color:#fff}
+.multi .chip.done{opacity:.6}
 </style>
   <section id="vAdd" hidden>
     <div class="lead"><div><h2 id="addTitle">Add a recipe</h2><p>Scan a photo or screenshot, or type it in.</p></div></div>
@@ -186,6 +191,7 @@ label.f textarea{min-height:150px;resize:vertical}
           <label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Choose a photo<input type="file" id="scanFile" accept="image/*" hidden></label>
         </div>
         <p class="status" id="scanStatus" aria-live="polite"></p>
+        <div class="multi" id="multi" hidden></div>
         <details id="claudeWay"><summary>Or use the Claude app instead</summary>
           <p style="margin:10px 0">1. Tap Copy prompt. 2. In the Claude app, paste it and attach the photo. 3. Paste Claude's reply below.</p>
           <div class="acts"><button class="btn" type="button" id="copyPrompt">Copy prompt</button></div>
@@ -631,7 +637,7 @@ function fillForm(r){
   drawRows()
 }
 function resetForm(){
-  editing=null;photoFile=null
+  editing=null;photoFile=null;multi=null;drawMulti()
   $('#recForm').reset();$('#photoThumb').innerHTML='';$('#scanStatus').textContent='';$('#saveStatus').textContent=''
   $('#addTitle').textContent='Add a recipe';$('#saveBtn').textContent='Save recipe'
   rows=[blankRow(),blankRow(),blankRow()];drawRows()
@@ -681,8 +687,10 @@ function fillFrom(out){
 function importReply(){
   let out
   try{out=parseReply($('#pasteBox').value)}catch(e){$('#scanStatus').textContent='That doesn\'t look like Claude\'s recipe reply. Paste the whole answer, including the { } braces.';return}
-  if(!out||!out.name){$('#scanStatus').textContent='No recipe name in that reply. Check it and try again.';return}
-  fillFrom(out)
+  const list=recipesIn(out)
+  if(!list.length){$('#scanStatus').textContent='No recipe name in that reply. Check it and try again.';return}
+  if(list.length>1){multi={img:null,list,done:new Set(),cur:-1};$('#pasteBox').value='';$('#scanStatus').textContent='';drawMulti();return}
+  fillFrom(list[0])
   $('#pasteBox').value=''
   $('#scanStatus').textContent='Filled in. Check it over, add a photo if you like, then save.'
   $('#fName').focus()
@@ -708,13 +716,14 @@ async function cropBox(blob,box){
 async function scanPhoto(file){
   if(scanning||!file)return
   if(!window.barAI){$('#scanStatus').textContent='Scanning isn\'t available right now. Use the Claude app method below.';$('#claudeWay').open=true;return}
-  scanning=true;const st=$('#scanStatus');st.classList.add('busy')
+  scanning=true;multi=null;drawMulti();const st=$('#scanStatus');st.classList.add('busy')
   st.textContent='Reading the recipe… this usually takes 5 to 20 seconds.'
   try{
     const img=await shrink(file,1600)
     const parts=[scanPrompt()+`
 - Also add "photo_box": the [ymin, xmin, ymax, xmax] box, on a 0 to 1000 scale, around the picture of the finished drink in the image, or null if the image has no picture of the drink.
-- If there is no recipe in the image, reply {"error":"no recipe"}.`,{inlineData:{mimeType:'image/jpeg',data:await b64(img)}}]
+- The image may hold more than one recipe. Reply {"recipes":[ ... ]} with one object per recipe, each in the shape above with its own "photo_box". List them in reading order. Only include complete drink recipes, not sub-recipes like a syrup that another drink uses.
+- If there is no recipe in the image, reply {"recipes":[]}.`,{inlineData:{mimeType:'image/jpeg',data:await b64(img)}}]
     let out=null,last=null
     const t0=Date.now()
     const tick=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);if(s>=25)st.textContent=`Still reading… ${s} seconds so far. Dense pages take longer.`},1000)
@@ -736,14 +745,39 @@ async function scanPhoto(file){
       st.textContent=/429|quota|exhausted/.test(t)?'Today\'s free scans are used up. Try again tomorrow, or use the Claude app method below.':'Couldn\'t read that photo. Try again, or use the Claude app method below. (Details: '+String(last&&(last.message||last)).replace(/^.*?\]\s*/,'').slice(0,90)+')'
       return
     }
-    if(out.error||!out.name){st.textContent='No recipe found in that photo. Try a clearer screenshot, or type it in.';return}
-    fillFrom(out)
-    const crop=await cropBox(img,out.photo_box)
-    if(crop){photoFile=crop;showPhoto(crop)}
-    st.textContent=crop?'Filled in, with the drink\'s picture. Check it over, then save.':'Filled in. No drink picture found, so it will show the glass drawing. Check it over, then save.'
-    $('#fName').focus()
+    const list=recipesIn(out)
+    if(!list.length){st.textContent='No recipe found in that photo. Try a clearer screenshot, or type it in.';return}
+    multi=list.length>1?{img,list,done:new Set(),cur:-1}:null
+    if(multi){st.textContent='';drawMulti();return}
+    await pickScanned(list[0],img)
   }catch(e){st.textContent='Something went wrong reading the photo. Try again.'}
   finally{scanning=false;st.classList.remove('busy');$('#scanFile').value='';$('#scanCam').value=''}
+}
+let multi=null
+function recipesIn(out){
+  const l=Array.isArray(out&&out.recipes)?out.recipes:out&&out.name?[out]:[]
+  return l.filter(r=>r&&String(r.name||'').trim())
+}
+async function pickScanned(rec,img){
+  const st=$('#scanStatus')
+  fillFrom(rec)
+  photoFile=null;$('#photoThumb').innerHTML=''
+  const crop=img?await cropBox(img,rec.photo_box):null
+  if(crop){photoFile=crop;showPhoto(crop)}
+  st.textContent=crop?'Filled in, with the drink\'s picture. Check it over, then save.':'Filled in. No drink picture found, so it will show the glass drawing. Check it over, then save.'
+  $('#fName').focus()
+}
+function drawMulti(){
+  const m=$('#multi')
+  if(!multi){m.hidden=true;m.innerHTML='';return}
+  const left=multi.list.length-multi.done.size
+  m.hidden=false
+  m.innerHTML=`<p>${multi.done.size?`${left} of ${multi.list.length} left to save. Pick the next one:`:`Found ${multi.list.length} recipes. Pick one to fill in:`}</p><div class="list">${multi.list.map((r,i)=>`<button type="button" class="chip${multi.done.has(i)?' done':''}" data-pickscan="${i}" aria-pressed="${multi.cur===i}">${multi.done.has(i)?'✓ ':''}${esc(r.name)}</button>`).join('')}</div>`
+}
+async function pickMulti(i){
+  if(!multi||!multi.list[i])return
+  multi.cur=i;drawMulti()
+  await pickScanned(multi.list[i],multi.img)
 }
 function showPhoto(f){
   const u=URL.createObjectURL(f)
@@ -774,6 +808,15 @@ async function save(ev){
     await ref.set(doc)
     const id='u-'+ref.id
     toast(editing?'Saved changes':'Added '+name)
+    if(multi&&!editing&&multi.cur>=0){
+      multi.done.add(multi.cur);const keep=multi
+      if(keep.done.size<keep.list.length){
+        resetForm();multi=keep;multi.cur=-1;drawMulti()
+        $('#scanStatus').textContent='Saved '+name+'.'
+        $('#multi .chip:not(.done)')?.focus()
+        return
+      }
+    }
     resetForm();location.hash='all'
     setTimeout(()=>byId.has(id)&&openRecipe(id),400)
   }catch(e){
@@ -792,6 +835,7 @@ document.addEventListener('click',e=>{
   if(d.unlock!==undefined){unlockKey=unlockKey===d.unlock?'':d.unlock;limit=PAGE;return render()}
   if(d.src){src=d.src;limit=PAGE;return render()}
   if(d.fav!==undefined){onlyFav=!onlyFav;limit=PAGE;return render()}
+  if(d.pickscan!==undefined)return pickMulti(+d.pickscan)
   if(d.glass){glass=glass===d.glass?'':d.glass;limit=PAGE;return render()}
   if(d.spirit){spirit=spirit===d.spirit?'':d.spirit;limit=PAGE;return render()}
   if(d.togfav)return togFav(d.togfav)
