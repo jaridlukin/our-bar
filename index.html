@@ -175,6 +175,9 @@ label.f textarea{min-height:150px;resize:vertical}
 .acts{display:flex;gap:10px;flex-wrap:wrap}
 .status{font-size:15px;color:var(--soft);margin:0}
 .multi{display:grid;gap:8px;margin-top:10px}
+.urlrow{display:flex;gap:8px}
+.urlrow input{flex:1;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-size:16px}
+.src{font-size:14px;color:var(--soft);margin:0}.src a{color:inherit}
 .multi p{margin:0;font-weight:600}
 .multi .list{display:flex;gap:8px;flex-wrap:wrap}
 .multi .chip[aria-pressed=true]{background:var(--wine);border-color:var(--wine);color:#fff}
@@ -190,6 +193,7 @@ label.f textarea{min-height:150px;resize:vertical}
           <label class="btn lime" style="display:inline-flex;align-items:center;cursor:pointer">Take a photo<input type="file" id="scanCam" accept="image/*" capture="environment" hidden></label>
           <label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Choose a photo<input type="file" id="scanFile" accept="image/*" hidden></label>
         </div>
+        <div class="urlrow" id="urlForm"><input id="urlIn" type="url" inputmode="url" placeholder="Or paste a recipe link" aria-label="Recipe link" autocomplete="off"><button class="btn pri" type="button" id="urlBtn">Get recipe</button></div>
         <p class="status" id="scanStatus" aria-live="polite"></p>
         <div class="multi" id="multi" hidden></div>
         <details id="claudeWay"><summary>Or use the Claude app instead</summary>
@@ -463,7 +467,7 @@ function heart(r){const f=favs.has(r.id);return `<button class="heart" data-togf
 function card(r){
   const s=stat.get(r.id)||{miss:[]}
   const img=imgOf(r)
-  const ph=img?`<img loading="lazy" decoding="async" src="${esc(img)}" alt="">`:glassArt(r.g)
+  const ph=img?`<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(img)}" alt="">`:glassArt(r.g)
   const n=r.ing.filter(i=>!i.skip).length
   let line=''
   if(s.miss.length===0&&n)line='<p class="have">You have everything</p>'
@@ -576,10 +580,11 @@ function drawSheet(){
   const steps=(r.ins||[]).map(t=>`<li>${esc(t)}</li>`).join('')
   const vars=(r.v||[]).map(v=>`<div class="var"><b>${esc(v.n)}</b>${v.d?`<p>${esc(v.d)}</p>`:''}${(v.m||[]).length?`<p>${esc(v.m.join(' · '))}</p>`:''}</div>`).join('')
   const status=s.miss.length===0?'<span style="color:var(--ok);font-weight:600">You have everything for this one.</span>':`<span style="color:var(--bad);font-weight:600">Missing ${esc(s.miss.map(i=>i.n).join(', '))}</span>`
-  $('#panel').innerHTML=`<div class="hero">${img?`<img src="${esc(img)}" alt="">`:glassArt(r.g)+addPic()}${heart(r)}<button class="close" aria-label="Close">×</button></div>
+  $('#panel').innerHTML=`<div class="hero">${img?`<img referrerpolicy="no-referrer" src="${esc(img)}" alt="">`:glassArt(r.g)+addPic()}${heart(r)}<button class="close" aria-label="Close">×</button></div>
   <div class="pbody">
     <div><h2 id="dName">${esc(r.n)}</h2><p class="by">${r.ours?'Our recipe':'Library'}${r.a?' · '+esc(r.a):''}</p></div>
     ${r.d?`<p style="margin:0">${esc(r.d)}</p>`:''}
+    ${r.src&&/^https?:/.test(r.src)?`<p class="src">From <a href="${esc(r.src)}" target="_blank" rel="noopener noreferrer">${esc(hostOf(r.src))}</a></p>`:''}
     <p style="margin:0">${status}</p>
     ${facts.length?`<div class="facts">${facts.map(f=>`<div><span>${f[0]}</span>${esc(f[1])}</div>`).join('')}</div>`:''}
     <div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Ingredients</h3><span class="chips" style="margin:0"><button class="chip" data-units="oz" aria-pressed="${units==='oz'}">oz</button><button class="chip" data-units="ml" aria-pressed="${units==='ml'}">ml</button></span></div><ul class="ilist">${ings}</ul></div>
@@ -624,7 +629,7 @@ async function delRecipe(){
 }
 
 // ---------- add / edit ----------
-let editing=null,rows=[],photoFile=null
+let editing=null,rows=[],photoFile=null,photoUrl='',srcUrl=''
 function blankRow(){return {q:'',u:'oz',n:'',o:false}}
 function drawRows(){
   $('#ings').innerHTML=rows.map((r,i)=>`<div class="ing"><input inputmode="decimal" data-i="${i}" data-f="q" value="${esc(r.q)}" aria-label="Amount"><input data-i="${i}" data-f="u" value="${esc(r.u)}" aria-label="Unit" list="units"><input data-i="${i}" data-f="n" value="${esc(r.n)}" list="vocab" aria-label="Ingredient"><label><input type="checkbox" data-i="${i}" data-f="o" ${r.o?'checked':''}> optional</label><button type="button" class="x" data-rmrow="${i}" aria-label="Remove ingredient">×</button></div>`).join('')+'<datalist id="units"><option>oz<option>ml<option>dash<option>barspoon<option>tsp<option>tbsp<option>cup<option>drop<option>piece<option>slice<option>wedge<option>leaf<option>top</datalist>'
@@ -637,7 +642,7 @@ function fillForm(r){
   drawRows()
 }
 function resetForm(){
-  editing=null;photoFile=null;multi=null;drawMulti()
+  editing=null;photoFile=null;photoUrl='';srcUrl='';multi=null;drawMulti()
   $('#recForm').reset();$('#photoThumb').innerHTML='';$('#scanStatus').textContent='';$('#saveStatus').textContent=''
   $('#addTitle').textContent='Add a recipe';$('#saveBtn').textContent='Save recipe'
   rows=[blankRow(),blankRow(),blankRow()];drawRows()
@@ -645,9 +650,9 @@ function resetForm(){
 function startEdit(id){
   const r=byId.get(id);if(!r)return
   closeSheet();location.hash='add'
-  editing=r;fillForm(r)
+  editing=r;fillForm(r);srcUrl=r.src||''
   $('#addTitle').textContent='Edit '+r.n;$('#saveBtn').textContent='Save changes'
-  $('#photoThumb').innerHTML=imgOf(r)?`<img src="${esc(imgOf(r))}" alt="Current photo">`:''
+  $('#photoThumb').innerHTML=imgOf(r)?`<img referrerpolicy="no-referrer" src="${esc(imgOf(r))}" alt="Current photo">`:''
 }
 function dataUrl(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)})}
 async function shrink(file,max){
@@ -716,7 +721,7 @@ async function cropBox(blob,box){
 async function scanPhoto(file){
   if(scanning||!file)return
   if(!window.barAI){$('#scanStatus').textContent='Scanning isn\'t available right now. Use the Claude app method below.';$('#claudeWay').open=true;return}
-  scanning=true;multi=null;drawMulti();const st=$('#scanStatus');st.classList.add('busy')
+  scanning=true;multi=null;srcUrl='';drawMulti();const st=$('#scanStatus');st.classList.add('busy')
   st.textContent='Reading the recipe… this usually takes 5 to 20 seconds.'
   try{
     const img=await shrink(file,1600)
@@ -763,8 +768,11 @@ async function pickScanned(rec,img){
   const st=$('#scanStatus')
   fillFrom(rec)
   photoFile=null;$('#photoThumb').innerHTML=''
+  photoUrl=''
   const crop=img?await cropBox(img,rec.photo_box):null
   if(crop){photoFile=crop;showPhoto(crop)}
+  const web=!img&&rec.image_url?await photoFromUrl(rec.image_url):false
+  if(!img&&rec._src){st.textContent=web?'Filled in from the page, with its photo. Check it over, then save.':'Filled in from the page. No photo found, so it will show the glass drawing. Check it over, then save.';$('#fName').focus();return}
   st.textContent=crop?'Filled in, with the drink\'s picture. Check it over, then save.':'Filled in. No drink picture found, so it will show the glass drawing. Check it over, then save.'
   $('#fName').focus()
 }
@@ -778,7 +786,60 @@ function drawMulti(){
 async function pickMulti(i){
   if(!multi||!multi.list[i])return
   multi.cur=i;drawMulti()
-  await pickScanned(multi.list[i],multi.img)
+  const keepSrc=srcUrl
+  await pickScanned(multi.list[i],multi.img);srcUrl=keepSrc||multi.list[i]._src||''
+}
+function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}}
+async function photoFromUrl(u){
+  if(!/^https?:\/\//.test(u))return false
+  try{const r=await fetch(u,{mode:'cors',referrerPolicy:'no-referrer'});if(r.ok){const b=await r.blob();if(/^image\//.test(b.type)){photoFile=b;showPhoto(b);return true}}}catch(e){}
+  const ok=await new Promise(res=>{const i=new Image();i.referrerPolicy='no-referrer';i.onload=()=>res(i.naturalWidth>50);i.onerror=()=>res(false);i.src=u;setTimeout(()=>res(false),12000)})
+  if(!ok)return false
+  photoUrl=u;$('#photoThumb').innerHTML=`<img referrerpolicy="no-referrer" src="${esc(u)}" alt="Photo from the page">`
+  return true
+}
+function pagePrompt(u){
+  return scanPrompt().replace(/^Read the cocktail recipe[^\n]*\n/,`Open this web page and read the cocktail recipe on it: ${u}\n`)+`
+- Use only what the page says. Never fill gaps from memory.
+- Also add "image_url": the absolute URL of the main photo of the finished drink on the page (the og:image is usually it), or "" if there is none.
+- If the page holds more than one recipe, reply {"recipes":[ ... ]} with one object per recipe, in page order. Skip sub-recipes like a syrup another drink uses.
+- If the page has no cocktail recipe, reply {"recipes":[]}.`
+}
+function pageRead(r){
+  const m=(r.response.candidates||[])[0]?.urlContextMetadata?.urlMetadata||[]
+  return m.some(x=>/SUCCESS/.test(String(x.urlRetrievalStatus)))
+}
+async function importUrl(ev){
+  ev&&ev.preventDefault()
+  if(scanning)return
+  let u=$('#urlIn').value.trim()
+  if(u&&!/^https?:\/\//i.test(u))u='https://'+u
+  try{u=new URL(u).href}catch(e){$('#scanStatus').textContent='That doesn\'t look like a web link. Paste the full address.';return}
+  if(!window.barAI){$('#scanStatus').textContent='Reading links isn\'t available right now.';return}
+  scanning=true;multi=null;drawMulti();const st=$('#scanStatus');st.classList.add('busy');$('#urlBtn').disabled=true
+  st.textContent='Reading the page… this usually takes 5 to 20 seconds.'
+  const t0=Date.now(),tick=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);if(s>=25)st.textContent=`Still reading… ${s} seconds so far.`},1000)
+  let out=null,last=null,blocked=false
+  try{
+    const prompt=pagePrompt(u)
+    models:for(const [m,think] of [['gemini-3.1-flash-lite','MINIMAL'],['gemini-3.1-flash-lite','MINIMAL'],['gemini-3.8-flash','LOW'],['gemini-flash-latest','LOW']]){
+      try{
+        const r=await barAI.model(m,think,true).generateContent(prompt)
+        if(!pageRead(r)){blocked=true;continue}
+        out=parseReply(r.response.text());break models
+      }catch(e){last=e;const t=String(e&&(e.message||e)).toLowerCase();if(/429|quota|exhausted/.test(t)&&!/overloaded/.test(t)){break}}
+    }
+  }finally{clearInterval(tick);scanning=false;st.classList.remove('busy');$('#urlBtn').disabled=false}
+  if(!out){
+    const t=String(last&&(last.message||last)).toLowerCase()
+    st.textContent=blocked?`Couldn't open that page. Some sites block automatic readers. Try again in a minute, or take a screenshot of the recipe and use Choose a photo.`:/429|quota|exhausted/.test(t)&&!/overloaded/.test(t)?'Today\'s free reads are used up. Try again tomorrow.':'Couldn\'t read that page. Try again, or screenshot it and use Choose a photo.'
+    return
+  }
+  const list=recipesIn(out).map(r=>{let im=String(r.image_url||'');try{im=im?new URL(im,u).href:''}catch(e){im=''}return {...r,image_url:im,_src:u}})
+  if(!list.length){st.textContent='No cocktail recipe found on that page.';return}
+  srcUrl=u
+  if(list.length>1){multi={img:null,list,done:new Set(),cur:-1};st.textContent='';drawMulti();return}
+  await pickScanned(list[0],null)
 }
 function showPhoto(f){
   const u=URL.createObjectURL(f)
@@ -797,6 +858,12 @@ async function save(ev){
   $('#saveBtn').disabled=true;$('#saveStatus').textContent='Saving…'
   try{
     let photo=editing?editing.photo||'':''
+    if(!photoFile&&photoUrl){
+      const ref=db.collection('photos').doc()
+      await ref.set({data:photoUrl,at:Date.now()})
+      if(editing&&editing.photo)db.doc('photos/'+editing.photo).delete().catch(()=>{})
+      photo=ref.id
+    }
     if(photoFile){
       $('#saveStatus').textContent='Saving photo…'
       const ref=db.collection('photos').doc()
@@ -804,7 +871,7 @@ async function save(ev){
       if(editing&&editing.photo)db.doc('photos/'+editing.photo).delete().catch(()=>{})
       photo=ref.id
     }
-    const doc={n:name,d:$('#fDesc').value.trim(),g:$('#fGlass').value.trim(),ice:$('#fIce').value.trim(),t:$('#fTech').value.trim(),gar:$('#fGar').value.trim(),ins:$('#fSteps').value.split('\n').map(s=>s.trim()).filter(Boolean),ing,photo,at:editing?editing.at||Date.now():Date.now(),edited:Date.now()}
+    const doc={n:name,d:$('#fDesc').value.trim(),g:$('#fGlass').value.trim(),ice:$('#fIce').value.trim(),t:$('#fTech').value.trim(),gar:$('#fGar').value.trim(),ins:$('#fSteps').value.split('\n').map(s=>s.trim()).filter(Boolean),ing,photo,src:srcUrl||'',at:editing?editing.at||Date.now():Date.now(),edited:Date.now()}
     const ref=editing?db.doc('recipes/'+editing.docId):db.collection('recipes').doc()
     await ref.set(doc)
     const id='u-'+ref.id
@@ -812,7 +879,7 @@ async function save(ev){
     if(multi&&!editing&&multi.cur>=0){
       multi.done.add(multi.cur);const keep=multi
       if(keep.done.size<keep.list.length){
-        resetForm();multi=keep;multi.cur=-1;drawMulti()
+        const ks=srcUrl;resetForm();multi=keep;multi.cur=-1;srcUrl=ks;drawMulti()
         $('#scanStatus').textContent='Saved '+name+'.'
         $('#multi .chip:not(.done)')?.focus()
         return
@@ -858,7 +925,9 @@ $('#ings').addEventListener('input',e=>{const t=e.target,i=+t.dataset.i;if(!rows
 $('#addIng').addEventListener('click',()=>{rows.push(blankRow());drawRows();$(`#ings [data-i="${rows.length-1}"][data-f="q"]`)?.focus()})
 $('#resetBtn').addEventListener('click',resetForm)
 $('#recForm').addEventListener('submit',save)
-$('#fPhoto').addEventListener('change',e=>{photoFile=e.target.files[0]||null;if(photoFile)showPhoto(photoFile)})
+$('#urlBtn').addEventListener('click',importUrl)
+$('#urlIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();importUrl()}})
+$('#fPhoto').addEventListener('change',e=>{photoFile=e.target.files[0]||null;photoUrl='';if(photoFile)showPhoto(photoFile)})
 $('#panel').addEventListener('change',e=>{if(e.target.matches('[data-pic]')&&e.target.files[0])savePic(e.target.files[0])})
 $('#copyPrompt').addEventListener('click',async()=>{
   const p=scanPrompt()
