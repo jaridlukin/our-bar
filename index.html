@@ -253,7 +253,7 @@ label.f textarea{min-height:150px;resize:vertical}
 .dot.skip{background:var(--line)}
 .qty{color:var(--soft);font-variant-numeric:tabular-nums}
 .ilist small{display:block;color:var(--soft);font-size:13px}
-.plus{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--wine);background:none;color:var(--ink);font-size:14px;font-weight:600}
+.plus{min-height:32px;margin-left:8px;vertical-align:middle;padding:0 12px;border-radius:18px;border:1px solid var(--wine);background:none;color:var(--ink);font-size:14px;font-weight:600}
 .steps{margin:0;padding-left:22px;display:grid;gap:10px}
 .pbody h3{font-size:22px}
 .var{background:var(--blush);border-radius:14px;padding:12px 14px;margin-top:8px}
@@ -575,7 +575,7 @@ function drawSheet(){
   const ings=r.ing.map(i=>{
     const st=i.skip?(STAPLE.has(norm(i.n))||covered(i)?'':'skip'):missKeys.has(i.key)?'no':''
     const note=[i.o?'optional':'',SKIP.has((i.p||'').toLowerCase())?i.p:'',i.sub&&i.sub.length?'or '+i.sub.join(', '):''].filter(Boolean).join(' · ')
-    return `<li><span class="dot ${st}" aria-label="${st==='no'?'Missing':st==='skip'?'Not on the shelf, not needed':'On the shelf'}"></span><span>${esc(i.n)}${note?`<small>${esc(note)}</small>`:''}</span><span class="qty">${qty(i.q,i.u)}${st==='no'?` <button class="plus" data-addbar="${esc(i.n)}">+ Bar</button>`:''}</span></li>`
+    return `<li><span class="dot ${st}" aria-label="${st==='no'?'Missing':st==='skip'?'Not on the shelf, not needed':'On the shelf'}"></span><span>${esc(i.n)}${st==='no'?` <button class="plus" data-addbar="${esc(i.n)}" aria-label="Add ${esc(i.n)} to my bar">+ Bar</button>`:''}${note?`<small>${esc(note)}</small>`:''}</span><span class="qty">${qty(i.q,i.u)}</span></li>`
   }).join('')
   const steps=(r.ins||[]).map(t=>`<li>${esc(t)}</li>`).join('')
   const vars=(r.v||[]).map(v=>`<div class="var"><b>${esc(v.n)}</b>${v.d?`<p>${esc(v.d)}</p>`:''}${(v.m||[]).length?`<p>${esc(v.m.join(' · '))}</p>`:''}</div>`).join('')
