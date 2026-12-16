@@ -798,12 +798,19 @@ async function photoFromUrl(u){
   photoUrl=u;$('#photoThumb').innerHTML=`<img referrerpolicy="no-referrer" src="${esc(u)}" alt="Photo from the page">`
   return true
 }
-function pagePrompt(u){
-  return scanPrompt().replace(/^Read the cocktail recipe[^\n]*\n/,`Open this web page and read the cocktail recipe on it: ${u}\n`)+`
-- Use only what the page says. Never fill gaps from memory.
-- Also add "image_url": the absolute URL of the main photo of the finished drink on the page (the og:image is usually it), or "" if there is none.
-- If the page holds more than one recipe, reply {"recipes":[ ... ]} with one object per recipe, in page order. Skip sub-recipes like a syrup another drink uses.
-- If the page has no cocktail recipe, reply {"recipes":[]}.`
+function fetchPrompt(u){
+  return `Fetch ${u} and copy out every cocktail recipe on it exactly as written: name, short description, ingredients with amounts, glass, ice, garnish, and steps. Copy only what the page says. Then add a last line "IMAGE: " followed by the full URL of the main photo of the drink (the og:image is usually it), or "IMAGE: none". If the page has no cocktail recipe, reply only "NO RECIPE".`
+}
+function formatPrompt(text){
+  return scanPrompt().replace(/^Read the cocktail recipe[^\n]*\n/,'Turn this recipe text, copied from a web page, into JSON.\n')+`
+- Use only what the text says. Never fill gaps from memory.
+- If the text holds more than one recipe, reply {"recipes":[ ... ]} with one object per recipe, in order. Skip sub-recipes like a syrup another drink uses.
+- If there is no cocktail recipe, reply {"recipes":[]}.
+
+The text:
+"""
+${text}
+"""`
 }
 function pageRead(r){
   const m=(r.response.candidates||[])[0]?.urlContextMetadata?.urlMetadata||[]
@@ -821,13 +828,25 @@ async function importUrl(ev){
   const t0=Date.now(),tick=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);if(s>=25)st.textContent=`Still reading… ${s} seconds so far.`},1000)
   let out=null,last=null,blocked=false
   try{
-    const prompt=pagePrompt(u)
-    models:for(const [m,think] of [['gemini-3.1-flash-lite','MINIMAL'],['gemini-3.1-flash-lite','MINIMAL'],['gemini-3.8-flash','LOW'],['gemini-flash-latest','LOW']]){
+    let text=''
+    for(const [m,think] of [['gemini-3.1-flash-lite','MINIMAL'],['gemini-3.1-flash-lite','MINIMAL'],['gemini-3.8-flash','LOW'],['gemini-3.1-flash-lite','MINIMAL']]){
       try{
-        const r=await barAI.model(m,think,true).generateContent(prompt)
+        const r=await barAI.model(m,think,true).generateContent(fetchPrompt(u))
         if(!pageRead(r)){blocked=true;continue}
-        out=parseReply(r.response.text());break models
-      }catch(e){last=e;const t=String(e&&(e.message||e)).toLowerCase();if(/429|quota|exhausted/.test(t)&&!/overloaded/.test(t)){break}}
+        text=r.response.text();blocked=false;break
+      }catch(e){last=e;const t=String(e&&(e.message||e)).toLowerCase();if(/429|quota|exhausted/.test(t)&&!/overloaded/.test(t))break}
+    }
+    if(text&&/^\s*NO RECIPE\s*$/i.test(text))out={recipes:[]}
+    else if(text){
+      st.textContent='Got the page. Filling in the form…'
+      const image=((text.match(/IMAGE:\s*(\S+)/i)||[])[1]||'').replace(/[)\].,]+$/,'')
+      models:for(const m of MODELS){
+        for(const think of ['MINIMAL','LOW']){
+          try{const r=await barAI.model(m,think).generateContent(formatPrompt(text.replace(/IMAGE:.*$/im,'')));out=parseReply(r.response.text());break models}
+          catch(e){last=e;const t=String(e&&(e.message||e)).toLowerCase();if(think&&/thinking/.test(t))continue;break}
+        }
+      }
+      if(out){const l=recipesIn(out);if(l.length&&image&&!/^none$/i.test(image))l[0].image_url=l[0].image_url||image;out={recipes:l}}
     }
   }finally{clearInterval(tick);scanning=false;st.classList.remove('busy');$('#urlBtn').disabled=false}
   if(!out){
