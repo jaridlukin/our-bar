@@ -70,6 +70,7 @@ button{cursor:pointer}
 main.wrap{padding-top:14px;padding-bottom:64px}
 .note{background:var(--blush);border-radius:14px;padding:12px 16px;margin:0 0 16px;font-size:15px}
 .lead{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .lead h2{font-size:clamp(26px,4vw,34px)}
 .lead p{margin:4px 0 0;color:var(--soft)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
@@ -115,7 +116,7 @@ main.wrap{padding-top:14px;padding-bottom:64px}
   <p class="note" id="sysNote" hidden></p>
 
   <section id="vList" aria-live="polite">
-    <div class="lead"><div><h2 id="lTitle">Make now</h2><p id="lSub"></p></div></div>
+    <div class="sr"><h2 id="lTitle">Make now</h2><p id="lSub"></p></div>
     <div class="chips" id="unlock" hidden></div>
     <div class="chips" id="filters"></div>
     <div class="chips glasses" id="spirits" role="group" aria-label="Spirit"></div>
@@ -490,8 +491,7 @@ function renderUnlock(){
   box.innerHTML='<span style="width:100%;font-weight:600">Buy one bottle to unlock the most drinks</span>'+top.map(([k,t])=>`<button class="chip" data-unlock="${esc(k)}" aria-pressed="${unlockKey===k}">${esc(t.n)}<small>+${t.c}</small></button>`).join('')+(unlockKey?`<button class="btn lime" data-addbar="${esc(tally.get(unlockKey)?.n||'')}">Add ${esc(tally.get(unlockKey)?.n||'')} to my bar</button>`:'')
 }
 function renderFilters(){
-  const f=[['any','Everything'],['library','Library'],['ours','Our recipes']]
-  $('#filters').innerHTML=f.map(([k,t])=>`<button class="chip" data-src="${k}" aria-pressed="${src===k}">${t}</button>`).join('')+`<button class="chip favchip" data-fav aria-pressed="${onlyFav}" aria-label="Favorites" title="Favorites">${HEART}</button>`
+  $('#filters').innerHTML=`<button class="chip" data-src="ours" aria-pressed="${src==='ours'}">Our recipes</button>`+`<button class="chip favchip" data-fav aria-pressed="${onlyFav}" aria-label="Favorites" title="Favorites">${HEART}</button>`
 }
 function renderGlasses(v){
   const c=new Map()
@@ -920,7 +920,7 @@ document.addEventListener('click',e=>{
   if(d.addbar!==undefined){addBar(d.addbar);return}
   if(d.rm)return rmBar(d.rm)
   if(d.unlock!==undefined){unlockKey=unlockKey===d.unlock?'':d.unlock;limit=PAGE;return render()}
-  if(d.src){src=d.src;limit=PAGE;return render()}
+  if(d.src){src=src===d.src?'any':d.src;limit=PAGE;return render()}
   if(d.fav!==undefined){onlyFav=!onlyFav;limit=PAGE;return render()}
   if(d.pickscan!==undefined)return pickMulti(+d.pickscan)
   if(d.glass){glass=glass===d.glass?'':d.glass;limit=PAGE;return render()}
