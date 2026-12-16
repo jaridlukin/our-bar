@@ -756,8 +756,9 @@ async function scanPhoto(file){
 let multi=null
 function recipesIn(out){
   const l=Array.isArray(out&&out.recipes)?out.recipes:out&&out.name?[out]:[]
-  return l.filter(r=>r&&String(r.name||'').trim())
+  return l.filter(r=>r&&String(r.name||'').trim()).map(r=>({...r,name:tidyName(r.name)}))
 }
+function tidyName(n){n=String(n).trim();return n===n.toUpperCase()&&/[A-Z]/.test(n)?n.toLowerCase().replace(/(^|[\s\-'"(&])([a-z])/g,(m,p,c)=>p+c.toUpperCase()):n}
 async function pickScanned(rec,img){
   const st=$('#scanStatus')
   fillFrom(rec)
