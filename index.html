@@ -45,6 +45,8 @@ button{cursor:pointer}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 14px;scrollbar-width:none}
 .tabs a{flex:none;color:#f6dde3;text-decoration:none;padding:10px 16px;border-radius:22px;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center;gap:8px}
 .tabs a[aria-current=page]{background:var(--lime);color:var(--limeink)}
+.favtab .hico{display:inline-flex}.favtab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.favtab[aria-current=page] svg{fill:#ff4d6d;stroke:#ff4d6d}
 .tabs .n{font-size:13px;opacity:.85}
 .tabs .sep{flex:none;width:1px;margin:8px 6px;background:#ffffff59}
 </style>
@@ -60,6 +62,7 @@ button{cursor:pointer}
     <nav class="tabs" aria-label="Views">
       <a href="#all" data-v="all">All recipes <span class="n" id="nAll"></span></a>
       <a href="#make" data-v="make">Make now <span class="n" id="nMake"></span></a>
+      <a href="#fav" data-v="fav" class="favtab" aria-label="Favorites" title="Favorites"><span class="hico" id="favIco"></span><span class="n" id="nFav"></span></a>
       <a href="#almost" data-v="almost">One away <span class="n" id="nAlmost"></span></a>
       <span class="sep" aria-hidden="true"></span>
       <a href="#bar" data-v="bar">My bar <span class="n" id="nBar"></span></a>
@@ -84,7 +87,6 @@ main.wrap{padding-top:14px;padding-bottom:24px}
 .favchip svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
 .favchip[aria-pressed=true]{background:#ff4d6d;border-color:#ff4d6d}
 .favchip[aria-pressed=true] svg{fill:#fff;stroke:#fff}
-@media(max-width:420px){#filters{gap:6px}#filters .chip{font-size:14px}#filters .chip:not(.favchip){padding:0 11px}#filters .favchip{width:40px}}
 #scanStatus.busy{display:flex;align-items:center;gap:10px}
 #scanStatus.busy::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--wine);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -120,7 +122,6 @@ main.wrap{padding-top:14px;padding-bottom:24px}
   <section id="vList" aria-live="polite">
     <div class="sr"><h2 id="lTitle">Make now</h2><p id="lSub"></p></div>
     <div class="chips" id="unlock" hidden></div>
-    <div class="chips" id="filters"></div>
     <div class="chips glasses" id="spirits" role="group" aria-label="Spirit"></div>
     <div class="chips glasses" id="glasses" role="group" aria-label="Glass"></div>
     <div class="grid" id="grid"></div>
@@ -325,7 +326,7 @@ const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-
 const SKIP=new Set(['garnish','additional'])
 const STAPLE=new Set(['ice','water','crushed ice','cracked ice','ice cube','hot water','cold water','still water','pebble ice'])
 const DROP=/\b(fresh|freshly|squeezed|homemade|good|quality|premium|chilled)\b/g
-const VIEWS=['make','almost','all','bar','add']
+const VIEWS=['make','almost','all','fav','bar','add']
 const PAGE=48
 
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9 ]+/g,' ').replace(DROP,' ').split(/\s+/).filter(Boolean).map(w=>w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w).join(' ')
@@ -351,11 +352,11 @@ function qty(q,u){
 // ---------- state ----------
 let lib=[],mine=[],all=[],byId=new Map()
 let bar=new Map(),favs=new Set(),vocab=new Map(),canonName=new Map()
-let view='make',limit=PAGE,src='any',onlyFav=false,unlockKey='',glass='',spirit=''
+let view='make',limit=PAGE,unlockKey='',glass='',spirit=''
 let db=null,user=null,photos=new Map(),unsubs=[]
 let barToks=[],barCanon=new Set(),memo=new Map(),stat=new Map(),mineRaw=[]
 
-function imgOf(r){return r.ours?(r.photo&&photos.get(r.photo))||'':(r.img||photos.get('for-'+r.id)||'')}
+function imgOf(r){return r.ours?(r.photo&&photos.get(r.photo))||r.img||photos.get('for-'+r.id)||'':(r.img||photos.get('for-'+r.id)||'')}
 function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600)}
 function sys(t){const el=$('#sysNote');el.textContent=t;el.hidden=!t}
 
@@ -376,8 +377,9 @@ function prep(r,ours){
   return {...r,ing,ours,text,desc,gk:glassKind(r.g),sp:spiritsOf(ing)}
 }
 function rebuild(){
-  mine=mineRaw.map(x=>prep(x,true))
-  all=lib.concat(mine)
+  const over=new Set(mineRaw.filter(x=>x.over).map(x=>x.over))
+  mine=mineRaw.filter(x=>!x.hidden).map(x=>prep(x,true))
+  all=lib.filter(r=>!over.has(r.id)).concat(mine)
   byId=new Map(all.map(r=>[r.id,r]))
   restat()
 }
@@ -421,7 +423,7 @@ function setView(v){
   view=VIEWS.includes(v)?v:(bar.size?'make':'bar')
   limit=PAGE
   for(const a of document.querySelectorAll('.tabs a'))a.dataset.v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')
-  $('#vList').hidden=!['make','almost','all'].includes(view)
+  $('#vList').hidden=!['make','almost','all','fav'].includes(view)
   $('#vBar').hidden=view!=='bar'
   $('#vAdd').hidden=view!=='add'
   render()
@@ -433,8 +435,7 @@ function matches(r,q){
 function listFor(v,anyGlass,anySpirit){
   const q=norm($('#q').value).split(' ').filter(Boolean)
   let out=all.filter(r=>matches(r,q))
-  if(src!=='any')out=out.filter(r=>src==='ours'?r.ours:!r.ours)
-  if(onlyFav)out=out.filter(r=>favs.has(r.id))
+  if(v==='fav')out=out.filter(r=>favs.has(r.id))
   if(glass&&!anyGlass)out=out.filter(r=>r.gk===glass)
   if(spirit&&!anySpirit)out=out.filter(r=>r.sp.has(spirit))
   const s=id=>stat.get(id)||{need:0,miss:[]}
@@ -493,9 +494,6 @@ function renderUnlock(){
   box.hidden=false
   box.innerHTML='<span style="width:100%;font-weight:600">Buy one bottle to unlock the most drinks</span>'+top.map(([k,t])=>`<button class="chip" data-unlock="${esc(k)}" aria-pressed="${unlockKey===k}">${esc(t.n)}<small>+${t.c}</small></button>`).join('')+(unlockKey?`<button class="btn lime" data-addbar="${esc(tally.get(unlockKey)?.n||'')}">Add ${esc(tally.get(unlockKey)?.n||'')} to my bar</button>`:'')
 }
-function renderFilters(){
-  $('#filters').innerHTML=`<button class="chip" data-src="ours" aria-pressed="${src==='ours'}">Our recipes</button>`+`<button class="chip favchip" data-fav aria-pressed="${onlyFav}" aria-label="Favorites" title="Favorites">${HEART}</button>`
-}
 function renderGlasses(v){
   const c=new Map()
   for(const r of listFor(v,true,false))c.set(r.gk,(c.get(r.gk)||0)+1)
@@ -517,12 +515,13 @@ function render(){
   $('#nMake').textContent=lib.length?m:''
   $('#nAlmost').textContent=lib.length?a:''
   $('#nAll').textContent=all.length||''
+  $('#nFav').textContent=all.filter(r=>favs.has(r.id)).length||''
   $('#nBar').textContent=bar.size||''
   if(view==='bar')return renderBar()
   if(view==='add')return
-  const T={make:['Make now','Drinks you can pour with what\'s on the shelf.'],almost:['One away','Each of these needs just one more ingredient.'],all:['All recipes','The whole library plus everything we\'ve added.']}
+  const T={make:['Make now','Drinks you can pour with what\'s on the shelf.'],almost:['One away','Each of these needs just one more ingredient.'],fav:['Favorites','Drinks you have hearted.'],all:['All recipes','The whole library plus everything we\'ve added.']}
   $('#lTitle').textContent=T[view][0];$('#lSub').textContent=T[view][1]
-  renderUnlock();renderFilters();renderSpirits(view);renderGlasses(view)
+  renderUnlock();renderSpirits(view);renderGlasses(view)
   const list=listFor(view)
   $('#grid').innerHTML=list.slice(0,limit).map(card).join('')
   $('#moreBtn').hidden=list.length<=limit
@@ -531,8 +530,9 @@ function render(){
   if(list.length){e.hidden=true;return}
   e.hidden=false
   if(!lib.length)e.innerHTML='<h3>Loading recipes…</h3>'
-  else if(!bar.size&&view!=='all')e.innerHTML='<h3>Your bar is empty</h3><p>Add what you have on the shelf and this fills up.</p><p><a class="btn pri" href="#bar" style="display:inline-flex;align-items:center;text-decoration:none">Stock my bar</a></p>'
-  else if(view!=='all'&&listFor('all').length){const n=listFor('all').length;e.innerHTML=`<h3>None of these are ${view==='make'?'ready to make':'one bottle away'}</h3><p>${n} recipe${n===1?'':'s'} match${n===1?'es':''} this filter across everything.</p><p><a class="btn pri" href="#all" style="display:inline-flex;align-items:center;text-decoration:none">Show ${n===1?'it':'them'} in All recipes</a></p>`}
+  else if(view==='fav'&&!all.some(r=>favs.has(r.id)))e.innerHTML='<h3>No favorites yet</h3><p>Tap the heart on any drink to keep it here.</p>'
+  else if(!bar.size&&view!=='all'&&view!=='fav')e.innerHTML='<h3>Your bar is empty</h3><p>Add what you have on the shelf and this fills up.</p><p><a class="btn pri" href="#bar" style="display:inline-flex;align-items:center;text-decoration:none">Stock my bar</a></p>'
+  else if(view!=='all'&&view!=='fav'&&listFor('all').length){const n=listFor('all').length;e.innerHTML=`<h3>None of these are ${view==='make'?'ready to make':'one bottle away'}</h3><p>${n} recipe${n===1?'':'s'} match${n===1?'es':''} this filter across everything.</p><p><a class="btn pri" href="#all" style="display:inline-flex;align-items:center;text-decoration:none">Show ${n===1?'it':'them'} in All recipes</a></p>`}
   else e.innerHTML='<h3>Nothing here yet</h3><p>Try a different search or filter.</p>'
 }
 
@@ -585,7 +585,7 @@ function drawSheet(){
   const status=s.miss.length===0?'<span style="color:var(--ok);font-weight:600">You have everything for this one.</span>':`<span style="color:var(--bad);font-weight:600">Missing ${esc(s.miss.map(i=>i.n).join(', '))}</span>`
   $('#panel').innerHTML=`<div class="hero">${img?`<img referrerpolicy="no-referrer" src="${esc(img)}" alt="">`:glassArt(r.g)+addPic()}${heart(r)}<button class="close" aria-label="Close">×</button></div>
   <div class="pbody">
-    <div><h2 id="dName">${esc(r.n)}</h2><p class="by">${r.ours?'Our recipe':'Library'}${r.a?' · '+esc(r.a):''}</p></div>
+    <div><h2 id="dName">${esc(r.n)}</h2><p class="by">${r.over?'Library, edited':r.ours?'Our recipe':'Library'}${r.a?' · '+esc(r.a):''}</p></div>
     ${r.d?`<p style="margin:0">${esc(r.d)}</p>`:''}
     ${r.src&&/^https?:/.test(r.src)?`<p class="src">From <a href="${esc(r.src)}" target="_blank" rel="noopener noreferrer">${esc(hostOf(r.src))}</a></p>`:''}
     <p style="margin:0">${status}</p>
@@ -593,7 +593,7 @@ function drawSheet(){
     <div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Ingredients</h3><span class="chips" style="margin:0"><button class="chip" data-units="oz" aria-pressed="${units==='oz'}">oz</button><button class="chip" data-units="ml" aria-pressed="${units==='ml'}">ml</button></span></div><ul class="ilist">${ings}</ul></div>
     ${steps?`<div><h3>Steps</h3><ol class="steps">${steps}</ol></div>`:''}
     ${vars?`<div><h3>Variations</h3>${vars}</div>`:''}
-    <div class="acts">${r.ours?`<button class="btn" data-edit="${esc(r.id)}">Edit</button><button class="btn" data-del>Delete</button>`:''}</div>
+    <div class="acts">${db?`<button class="btn" data-edit="${esc(r.id)}">Edit</button><button class="btn" data-del>Delete</button>`:''}</div>
     ${confirmDel?`<div class="confirm"><b>Delete ${esc(r.n)}?</b><span>This removes it for both of you.</span><div class="acts"><button class="btn pri" data-delyes>Yes, delete</button><button class="btn" data-delno>Keep it</button></div></div>`:''}
   </div>`
 }
@@ -622,9 +622,10 @@ async function togFav(id){
   try{favs.has(id)?await db.doc('favs/'+id).delete():await db.doc('favs/'+id).set({at:Date.now()})}catch(e){toast('Could not save. Try again.')}
 }
 async function delRecipe(){
-  const r=byId.get(openId);if(!r||!r.ours||!db)return
+  const r=byId.get(openId);if(!r||!db)return
   try{
-    await db.doc('recipes/'+r.docId).delete()
+    if(r.ours&&!r.over)await db.doc('recipes/'+r.docId).delete()
+    else await (r.docId?db.doc('recipes/'+r.docId):db.collection('recipes').doc()).set({over:r.over||r.id,hidden:true,n:r.n,at:Date.now()})
     if(r.photo)db.doc('photos/'+r.photo).delete().catch(()=>{})
     if(favs.has(r.id))db.doc('favs/'+r.id).delete().catch(()=>{})
     closeSheet();toast('Deleted '+r.n)
@@ -678,6 +679,7 @@ Rules:
 - quantity is a number (0.75, not "3/4"); null if none is given. Keep the recipe's own units (oz, ml, dash, barspoon, tsp, drop, piece...). "top" or "to fill" goes in unit with quantity null.
 - category is one of: spirit, liqueur, wine, beer, bitters, syrup, juice, mixer, dairy, fruit, garnish, additional, other.
 - Garnishes go in ingredients with category "garnish" and are also named in "garnish".
+- Keep ingredients as generic as the source. Never add a brand the source doesn't name: "vodka" stays "Vodka", "mezcal" stays "Mezcal".
 - Name ingredients the way a bartender would. When an ingredient is the same thing as one in this list, use the list's exact spelling: ${vocabPrompt()}
 - technique is one word or two, such as shake, stir, build, blend, muddle.
 - Use "" for anything the image doesn't show. Don't invent quantities.`
@@ -893,10 +895,11 @@ async function save(ev){
       if(editing&&editing.photo)db.doc('photos/'+editing.photo).delete().catch(()=>{})
       photo=ref.id
     }
-    const doc={n:name,d:$('#fDesc').value.trim(),g:$('#fGlass').value.trim(),ice:$('#fIce').value.trim(),t:$('#fTech').value.trim(),gar:$('#fGar').value.trim(),ins:$('#fSteps').value.split('\n').map(s=>s.trim()).filter(Boolean),ing,photo,src:srcUrl||'',at:editing?editing.at||Date.now():Date.now(),edited:Date.now()}
-    const ref=editing?db.doc('recipes/'+editing.docId):db.collection('recipes').doc()
+    const base=editing&&(editing.over||!editing.ours)?{over:editing.over||editing.id,img:editing.img||''}:{}
+    const doc={...base,n:name,d:$('#fDesc').value.trim(),g:$('#fGlass').value.trim(),ice:$('#fIce').value.trim(),t:$('#fTech').value.trim(),gar:$('#fGar').value.trim(),ins:$('#fSteps').value.split('\n').map(s=>s.trim()).filter(Boolean),ing,photo,src:srcUrl||'',at:editing?editing.at||Date.now():Date.now(),edited:Date.now()}
+    const ref=editing&&editing.docId?db.doc('recipes/'+editing.docId):db.collection('recipes').doc()
     await ref.set(doc)
-    const id='u-'+ref.id
+    const id=doc.over||'u-'+ref.id
     toast(editing?'Saved changes':'Added '+name)
     if(multi&&!editing&&multi.cur>=0){
       multi.done.add(multi.cur);const keep=multi
@@ -923,8 +926,6 @@ document.addEventListener('click',e=>{
   if(d.addbar!==undefined){addBar(d.addbar);return}
   if(d.rm)return rmBar(d.rm)
   if(d.unlock!==undefined){unlockKey=unlockKey===d.unlock?'':d.unlock;limit=PAGE;return render()}
-  if(d.src){src=src===d.src?'any':d.src;limit=PAGE;return render()}
-  if(d.fav!==undefined){onlyFav=!onlyFav;limit=PAGE;return render()}
   if(d.pickscan!==undefined)return pickMulti(+d.pickscan)
   if(d.glass){glass=glass===d.glass?'':d.glass;limit=PAGE;return render()}
   if(d.spirit){spirit=spirit===d.spirit?'':d.spirit;limit=PAGE;return render()}
@@ -947,7 +948,7 @@ $('#ings').addEventListener('input',e=>{const t=e.target,i=+t.dataset.i;if(!rows
 $('#addIng').addEventListener('click',()=>{rows.push(blankRow());drawRows();$(`#ings [data-i="${rows.length-1}"][data-f="q"]`)?.focus()})
 $('#resetBtn').addEventListener('click',resetForm)
 $('#recForm').addEventListener('submit',save)
-$('#yr').textContent=new Date().getFullYear()
+$('#yr').textContent=new Date().getFullYear();$('#favIco').innerHTML=HEART
 $('#urlBtn').addEventListener('click',importUrl)
 $('#urlIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();importUrl()}})
 $('#fPhoto').addEventListener('change',e=>{photoFile=e.target.files[0]||null;photoUrl='';if(photoFile)showPhoto(photoFile)})
@@ -1023,7 +1024,7 @@ function start(){
   watch('favs',s=>{favs=new Set(s.docs.map(d=>d.id));render();if(openId)drawSheet()})
   watch('photos',s=>{photos=new Map(s.docs.map(d=>[d.id,d.data().data]));render();if(openId)drawSheet()})
   watch('recipes',s=>{
-    mineRaw=s.docs.map(d=>{const x=d.data();return {...x,id:'u-'+d.id,docId:d.id,ing:x.ing||[]}})
+    mineRaw=s.docs.map(d=>{const x=d.data();return {...x,id:x.over||'u-'+d.id,docId:d.id,ing:x.ing||[]}})
     rebuild()
     if(openId)drawSheet()
   })
