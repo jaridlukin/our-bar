@@ -854,7 +854,7 @@ async function importUrl(ev){
   }finally{clearInterval(tick);scanning=false;st.classList.remove('busy');$('#urlBtn').disabled=false}
   if(!out){
     const t=String(last&&(last.message||last)).toLowerCase()
-    st.textContent=blocked?`Couldn't open that page. Some sites block automatic readers. Try again in a minute, or take a screenshot of the recipe and use Choose a photo.`:/429|quota|exhausted/.test(t)&&!/overloaded/.test(t)?'Today\'s free reads are used up. Try again tomorrow.':'Couldn\'t read that page. Try again, or screenshot it and use Choose a photo.'
+    st.textContent=blocked?`Couldn't open that page. Some sites block automatic readers. Try again in a minute, or take a screenshot of the recipe and use Choose a photo.`:/429|quota|exhausted/.test(t)&&!/overloaded/.test(t)?(/per ?day|daily/i.test(t)?'Today\'s free reads are used up. Try again tomorrow.':'Too many reads in a row. Wait a minute, then try again.'):'Couldn\'t read that page. Try again, or screenshot it and use Choose a photo.'
     return
   }
   const list=recipesIn(out).map(r=>{let im=String(r.image_url||'');try{im=im?new URL(im,u).href:''}catch(e){im=''}return {...r,image_url:im,_src:u}})
