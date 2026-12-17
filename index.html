@@ -844,7 +844,7 @@ async function importUrl(ev){
   let out=null,last=null,blocked=false
   try{
     let text=''
-    for(const [m,think] of [['gemini-3.1-flash-lite','MINIMAL'],['gemini-3.1-flash-lite','MINIMAL'],['gemini-3.8-flash','LOW'],['gemini-3.1-flash-lite','MINIMAL']]){
+    for(const [m,think] of [['gemini-3.1-flash-lite','MINIMAL'],['gemini-3.1-flash-lite','MINIMAL'],['gemini-3.1-flash-lite','MINIMAL'],['gemini-3.8-flash','LOW']]){
       try{
         const r=await gen(m,think,true,fetchPrompt(u))
         if(!pageRead(r)){blocked=true;continue}
