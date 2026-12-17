@@ -478,7 +478,7 @@ function card(r){
   if(s.miss.length===0&&n)line='<p class="have">You have everything</p>'
   else if(s.miss.length)line=`<p class="miss">Missing ${esc(s.miss.slice(0,2).map(i=>i.n).join(', '))}${s.miss.length>2?' +'+(s.miss.length-2):''}</p>`
   const alc=booze(r)
-  return `<div class="card" role="button" tabindex="0" data-id="${esc(r.id)}"><div class="ph">${ph}${heart(r)}${r.ours?'<span class="badge ours">Ours</span>':''}</div><div class="cb"><h3>${esc(r.n)}</h3><p class="meta">${alc.length?esc(alc.join(' · ')):'Zero proof'}</p>${line}</div></div>`
+  return `<div class="card" role="button" tabindex="0" data-id="${esc(r.id)}"><div class="ph">${ph}${heart(r)}</div><div class="cb"><h3>${esc(r.n)}</h3><p class="meta">${alc.length?esc(alc.join(' · ')):'Zero proof'}</p>${line}</div></div>`
 }
 function renderUnlock(){
   const box=$('#unlock')
