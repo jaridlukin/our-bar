@@ -37,6 +37,8 @@ button{cursor:pointer}
 .bar1{display:flex;align-items:center;gap:12px;min-height:56px}
 .acct{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff55;background:transparent;color:#fff;font-weight:600;font-size:14px;margin-top:14px}
 .brand{display:flex;align-items:baseline;gap:12px;flex:1;flex-wrap:wrap;padding-top:14px}
+.brand .tm{font-family:Inter,system-ui,sans-serif;font-size:.3em;font-weight:600;vertical-align:super;margin-left:2px;opacity:.85}
+.foot{text-align:center;font-size:13px;color:var(--soft);padding:8px 16px 32px}
 .brand h1{font-family:'DM Serif Display',Georgia,serif;font-weight:400;letter-spacing:.01em;font-size:clamp(34px,6vw,50px);color:#fff}
 .search{display:flex;gap:8px;padding:14px 0 10px}
 .search input{flex:1;min-height:48px;border-radius:24px;border:0;padding:0 20px;font-size:16px;background:#fff;color:#21141a}
@@ -49,7 +51,7 @@ button{cursor:pointer}
 <header class="top">
   <div class="wrap">
     <div class="bar1">
-      <div class="brand"><h1>J&amp;J's Bar</h1></div>
+      <div class="brand"><h1>J&amp;J's Bar<sup class="tm" aria-label="trademark">™</sup></h1></div>
       <button class="acct" id="acct" type="button" hidden>Sign in</button>
     </div>
     <form class="search" id="searchForm" role="search">
@@ -227,6 +229,7 @@ label.f textarea{min-height:150px;resize:vertical}
     </form>
   </section>
 </main>
+<footer class="foot">© <span id="yr">2026</span> J&amp;J's Bar. All rights reserved.</footer>
 
 <style>
 .sheet{position:fixed;inset:0;background:#0009;display:flex;justify-content:center;align-items:flex-end;z-index:20}
@@ -944,6 +947,7 @@ $('#ings').addEventListener('input',e=>{const t=e.target,i=+t.dataset.i;if(!rows
 $('#addIng').addEventListener('click',()=>{rows.push(blankRow());drawRows();$(`#ings [data-i="${rows.length-1}"][data-f="q"]`)?.focus()})
 $('#resetBtn').addEventListener('click',resetForm)
 $('#recForm').addEventListener('submit',save)
+$('#yr').textContent=new Date().getFullYear()
 $('#urlBtn').addEventListener('click',importUrl)
 $('#urlIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();importUrl()}})
 $('#fPhoto').addEventListener('change',e=>{photoFile=e.target.files[0]||null;photoUrl='';if(photoFile)showPhoto(photoFile)})
