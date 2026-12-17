@@ -167,7 +167,7 @@ main.wrap{padding-top:14px;padding-bottom:24px}
 .scan p{margin:0;color:var(--soft)}
 .row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
 label.f{display:grid;gap:6px;font-weight:600;font-size:15px}
-label.f input,label.f textarea,label.f select,.ing input{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px 12px;font-size:16px;font-weight:400}
+label.f input,label.f textarea,label.f select,.ing input,#fImgUrl{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px 12px;font-size:16px;font-weight:400}
 label.f textarea{min-height:150px;resize:vertical}
 .ings{display:grid;gap:8px}
 .ing{display:grid;grid-template-columns:78px 96px minmax(0,1fr) auto 44px;gap:8px;align-items:center}
@@ -223,6 +223,8 @@ label.f textarea{min-height:150px;resize:vertical}
       <label class="f">Steps, one per line<textarea id="fSteps"></textarea></label>
       <div class="f" id="photoBox" hidden><span style="font-weight:600">Photo</span>
         <input type="file" id="fPhoto" accept="image/jpeg,image/png,image/webp" aria-label="Recipe photo">
+        <input type="url" id="fImgUrl" inputmode="url" placeholder="Or paste an image link (https://…)" aria-label="Image link" autocomplete="off">
+        <p class="status" id="imgUrlStatus" aria-live="polite"></p>
         <div class="thumbs" id="photoThumb"></div>
       </div>
       <div class="acts"><button class="btn pri" type="submit" id="saveBtn">Save recipe</button><button class="btn" type="button" id="resetBtn">Clear form</button></div>
@@ -274,7 +276,7 @@ label.f textarea{min-height:150px;resize:vertical}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js?v=3"></script>
-<script src="ai.js?v=4"></script>
+<script src="ai.js?v=5"></script>
 <script>
 {
 const $=s=>document.querySelector(s)
@@ -648,7 +650,7 @@ function fillForm(r){
 function resetForm(){
   editing=null;photoFile=null;photoUrl='';srcUrl='';multi=null;drawMulti()
   $('#recForm').reset();$('#photoThumb').innerHTML='';$('#scanStatus').textContent='';$('#saveStatus').textContent=''
-  $('#addTitle').textContent='Add a recipe';$('#saveBtn').textContent='Save recipe'
+  $('#addTitle').textContent='Add a recipe';$('#imgUrlStatus').textContent='';$('#saveBtn').textContent='Save recipe'
   rows=[blankRow(),blankRow(),blankRow()];drawRows()
 }
 function startEdit(id){
@@ -740,7 +742,7 @@ async function scanPhoto(file){
     try{
       models:for(const m of MODELS){
         for(const think of ['MINIMAL','LOW']){
-          try{const r=await barAI.model(m,think).generateContent(parts);out=parseReply(r.response.text());break models}
+          try{const r=await gen(m,think,false,parts);out=parseReply(r.response.text());break models}
           catch(e){
             last=e;const t=String(e&&(e.message||e)).toLowerCase()
             if(think&&/thinking/.test(t))continue
@@ -794,6 +796,14 @@ async function pickMulti(i){
   const keepSrc=srcUrl
   await pickScanned(multi.list[i],multi.img);srcUrl=keepSrc||multi.list[i]._src||''
 }
+// The app's security pass expires after an hour. If Gemini rejects it, renew it once and retry.
+async function gen(m,think,web,parts){
+  try{return await barAI.model(m,think,web).generateContent(parts)}
+  catch(e){
+    if(/\b401\b|app ?check/i.test(String(e&&(e.message||e)))&&barAI.refresh&&await barAI.refresh())return await barAI.model(m,think,web).generateContent(parts)
+    throw e
+  }
+}
 function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}}
 async function photoFromUrl(u){
   if(!/^https?:\/\//.test(u))return false
@@ -836,7 +846,7 @@ async function importUrl(ev){
     let text=''
     for(const [m,think] of [['gemini-3.1-flash-lite','MINIMAL'],['gemini-3.1-flash-lite','MINIMAL'],['gemini-3.8-flash','LOW'],['gemini-3.1-flash-lite','MINIMAL']]){
       try{
-        const r=await barAI.model(m,think,true).generateContent(fetchPrompt(u))
+        const r=await gen(m,think,true,fetchPrompt(u))
         if(!pageRead(r)){blocked=true;continue}
         text=r.response.text();blocked=false;break
       }catch(e){last=e;const t=String(e&&(e.message||e)).toLowerCase();if(/429|quota|exhausted/.test(t)&&!/overloaded/.test(t))break}
@@ -847,7 +857,7 @@ async function importUrl(ev){
       const image=((text.match(/IMAGE:\s*(\S+)/i)||[])[1]||'').replace(/[)\].,]+$/,'')
       models:for(const m of MODELS){
         for(const think of ['MINIMAL','LOW']){
-          try{const r=await barAI.model(m,think).generateContent(formatPrompt(text.replace(/IMAGE:.*$/im,'')));out=parseReply(r.response.text());break models}
+          try{const r=await gen(m,think,false,formatPrompt(text.replace(/IMAGE:.*$/im,'')));out=parseReply(r.response.text());break models}
           catch(e){last=e;const t=String(e&&(e.message||e)).toLowerCase();if(think&&/thinking/.test(t))continue;break}
         }
       }
@@ -950,8 +960,17 @@ $('#resetBtn').addEventListener('click',resetForm)
 $('#recForm').addEventListener('submit',save)
 $('#yr').textContent=new Date().getFullYear();$('#favIco').innerHTML=HEART
 $('#urlBtn').addEventListener('click',importUrl)
+$('#fImgUrl').addEventListener('change',async e=>{
+  let u=e.target.value.trim();const st=$('#imgUrlStatus');st.textContent=''
+  if(!u)return
+  if(!/^https?:\/\//i.test(u))u='https://'+u
+  st.textContent='Checking the image…'
+  photoFile=null
+  const ok=await photoFromUrl(u)
+  st.textContent=ok?'Image added.':'Couldn\'t load an image from that link. Check that it points to the picture itself.'
+})
 $('#urlIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();importUrl()}})
-$('#fPhoto').addEventListener('change',e=>{photoFile=e.target.files[0]||null;photoUrl='';if(photoFile)showPhoto(photoFile)})
+$('#fPhoto').addEventListener('change',e=>{photoFile=e.target.files[0]||null;photoUrl='';$('#fImgUrl').value='';$('#imgUrlStatus').textContent='';if(photoFile)showPhoto(photoFile)})
 $('#panel').addEventListener('change',e=>{if(e.target.matches('[data-pic]')&&e.target.files[0])savePic(e.target.files[0])})
 $('#copyPrompt').addEventListener('click',async()=>{
   const p=scanPrompt()
