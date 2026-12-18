@@ -277,6 +277,8 @@ label.f textarea{min-height:150px;resize:vertical}
 .people{display:grid;gap:10px;margin:8px 0 22px}
 .person{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
 .person small{display:block;color:var(--soft);font-size:13px}
+.pbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.invitebar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--blush);border-radius:14px;padding:12px 14px;margin:6px 0 14px}
 .pform{display:grid;gap:8px;margin:6px 0 22px}.pform .row{display:flex;gap:8px;flex-wrap:wrap}
 .pform input,.pform select{flex:1;min-width:160px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
 .hhcard{border-top:1px solid var(--line);padding-top:14px;margin-top:6px}
@@ -465,6 +467,7 @@ function setView(v){
   $('#vBar').hidden=view!=='bar'
   $('#vAdd').hidden=view!=='add'
   $('#vPeople').hidden=view!=='people'
+  if(view!=='people'){lastAdded=null;inviteFor=null}
   if(view==='people')renderPeople()
   render()
 }
@@ -1019,6 +1022,8 @@ document.addEventListener('click',e=>{
   if(d.spirit){spirit=spirit===d.spirit?'':d.spirit;limit=PAGE;return render()}
   if(d.togfav)return togFav(d.togfav)
   if(d.edit)return startEdit(d.edit)
+  if(d.invite)return sendInvite(d.invite,d.iname,d.irole)
+  if(d.inviteto)return sendInvite(d.invite2,d.iname,d.irole,d.inviteto)
   if(d.rmuser)return removeMember(d.rmuser)
   if(d.share!==undefined)return shareRecipe()
   if(d.shareto)return shareRecipe(d.shareto)
@@ -1126,7 +1131,9 @@ const emailOk=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
 async function getMembers(h){return (await db.collection('users').where('household','==',h).get()).docs.map(d=>({email:d.id,...d.data()}))}
 function personRow(m,canRm){
   const you=user&&m.email===String(user.email).toLowerCase()
-  return `<div class="person"><span><b>${esc(m.name||m.email)}</b>${you?' (you)':''}<small>${esc(m.email)} · ${m.role==='primary'?'Primary':'Member'}${m.admin?' · Admin':''}</small></span>${canRm&&!you&&(isAdmin()||m.role!=='primary')?`<button class="btn" data-rmuser="${esc(m.email)}">Remove</button>`:''}</div>`
+  const inv=canRm&&!you?`<button class="btn" data-invite="${esc(m.email)}" data-iname="${esc(m.name||'')}" data-irole="${esc(m.role||'')}">Invite</button>`:''
+  const rm=canRm&&!you&&(isAdmin()||m.role!=='primary')?`<button class="btn" data-rmuser="${esc(m.email)}">Remove</button>`:''
+  return `<div class="person"><span><b>${esc(m.name||m.email)}</b>${you?' (you)':''}<small>${esc(m.email)} · ${m.role==='primary'?'Primary':'Member'}${m.admin?' · Admin':''}</small></span><span class="pbtns">${inv}${rm}</span></div>`
 }
 async function renderPeople(){
   if(!hh){$('#pplSub').textContent=user?'This account isn\'t in a household yet. Ask Jarid to add you.':'Sign in to see your household.';$('#pplMine').innerHTML='';$('#pplAdmin').innerHTML='';return}
@@ -1134,7 +1141,8 @@ async function renderPeople(){
   try{
     const [hd,mem]=await Promise.all([db.collection('households').doc(hh).get(),getMembers(hh)])
     $('#pplSub').textContent=`${(hd.data()||{}).name||'Your household'} · ${mem.length} member${mem.length===1?'':'s'}. Each household has its own bar, favorites, and private recipes.`
-    $('#pplMine').innerHTML=`<div class="people">${mem.sort((a,b)=>(a.role==='primary'?-1:1)-(b.role==='primary'?-1:1)).map(m=>personRow(m,canAdd)).join('')}</div>`+
+    const inv=lastAdded?`<div class="invitebar"><span><b>Added ${esc(lastAdded.name||lastAdded.email)}.</b> Let them know how to sign in.</span><button class="btn pri" data-invite="${esc(lastAdded.email)}" data-iname="${esc(lastAdded.name||'')}" data-irole="${esc(lastAdded.role||'')}">Send invite</button></div>`:''
+    $('#pplMine').innerHTML=inv+`<div class="people">${mem.sort((a,b)=>(a.role==='primary'?-1:1)-(b.role==='primary'?-1:1)).map(m=>personRow(m,canAdd)).join('')}</div>`+
       (canAdd?`<form class="pform" data-addmember="${esc(hh)}"><b>Add someone to your household</b><div class="row"><input name="name" placeholder="First name" autocomplete="off" required><input name="email" type="email" placeholder="Their Google email" autocomplete="off" required><button class="btn pri">Add</button></div></form>`:'')
     if(!isAdmin()){$('#pplAdmin').innerHTML='';return}
     const [hs,us]=await Promise.all([db.collection('households').get(),db.collection('users').get()])
@@ -1144,6 +1152,28 @@ async function renderPeople(){
       hs.docs.filter(d=>d.id!==hh).map(d=>{const mem=users.filter(u=>u.household===d.id);return `<div class="hhcard"><b>${esc(d.data().name||d.id)}</b><div class="people">${mem.map(m=>personRow(m,true)).join('')||'<p class="note">No members.</p>'}</div><form class="pform" data-addmember="${esc(d.id)}"><div class="row"><input name="name" placeholder="First name" autocomplete="off" required><input name="email" type="email" placeholder="Google email" autocomplete="off" required><button class="btn">Add member</button></div></form></div>`}).join('')
   }catch(e){$('#pplSub').textContent='Couldn\'t load the household. Reload to try again.'}
 }
+let lastAdded=null,inviteFor=null
+function inviteText(name,email,role){
+  const url=location.origin+location.pathname
+  const hi=name?`Hi ${name},`:'Hi,'
+  return {url,subject:"You're invited to Tres J's Bar",body:`${hi} I added you to Tres J's Bar, our cocktail app with 2,500+ recipes. You can track what's on your own shelf, and it shows what you can make right now.\n\nTo get in, open ${url} and tap Sign in, using your Google account ${email}.${role==='primary'?'\n\nYou can add others to your household from My bar, then Household.':''}`}
+}
+async function sendInvite(email,name,role,how){
+  const t=inviteText(name,email,role)
+  if(!how&&navigator.share){try{await navigator.share({title:t.subject,text:t.body})}catch(e){}return}
+  if(!how){inviteFor=inviteFor===email?null:email;return drawInviteMenu(email,name,role)}
+  if(how==='email')location.href=`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(t.subject)}&body=${encodeURIComponent(t.body)}`
+  if(how==='sms')location.href=`sms:?&body=${encodeURIComponent(t.body)}`
+  if(how==='copy'){try{await navigator.clipboard.writeText(t.body);toast('Invite copied')}catch(e){prompt('Copy this invite:',t.body)}}
+}
+function drawInviteMenu(email,name,role){
+  document.querySelectorAll('.invmenu').forEach(e=>e.remove())
+  if(!inviteFor)return
+  const btn=[...document.querySelectorAll('[data-invite]')].find(b=>b.dataset.invite===email);if(!btn)return
+  const m=document.createElement('div');m.className='sharebox invmenu';m.style.marginTop='8px'
+  m.innerHTML=['email','sms','copy'].map(k=>`<button class="btn" data-inviteto="${k}" data-invite2="${esc(email)}" data-iname="${esc(name||'')}" data-irole="${esc(role||'')}">${{email:'Email',sms:'Text message',copy:'Copy invite'}[k]}</button>`).join('')
+  btn.closest('.person,.invitebar').after(m)
+}
 async function addMember(h,name,email,role){
   email=email.trim().toLowerCase();name=name.trim()
   if(!emailOk(email))return toast('That email doesn\'t look right.')
@@ -1152,7 +1182,7 @@ async function addMember(h,name,email,role){
     const ex=await ref.get().catch(()=>null)
     if(ex&&ex.exists)return toast(email+' is already in a household.')
     await ref.set({name,household:h,role:role||'member',addedBy:String(user.email).toLowerCase(),at:Date.now()})
-    toast(`Added ${name}. They can sign in with ${email}.`);renderPeople()
+    lastAdded={email,name,role:role||'member'};renderPeople()
   }catch(e){toast(e&&e.code==='permission-denied'?email+' may already be in another household. Ask Jarid.':'Couldn\'t add them. Try again.')}
 }
 async function createHousehold(hname,name,email){
