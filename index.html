@@ -264,6 +264,8 @@ label.f textarea{min-height:150px;resize:vertical}
 .pbody h3{font-size:22px}
 .var{background:var(--blush);border-radius:14px;padding:12px 14px;margin-top:8px}
 .var p{margin:4px 0 0;color:var(--soft)}
+.acts .btn{display:inline-flex;align-items:center;gap:6px}
+.sharebox{display:flex;flex-wrap:wrap;gap:8px}
 .confirm{background:var(--blush);border-radius:14px;padding:14px;display:grid;gap:10px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:24px;z-index:30;font-weight:500;max-width:90vw}
 </style>
@@ -324,6 +326,7 @@ function spiritsOf(ing){
 }
 function glassIcon(k){return `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ART[k]}</svg>`}
 function glassArt(g){return `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${esc(glassKind(g))} glass">${ART[glassKind(g)]}</svg>`}
+const SHARE_ICO='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v13"/><path d="M7 8l5-5 5 5"/></svg>'
 const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.8 1.3-1.7 2.9-2.8 4.9-2.8 3.5 0 5.7 3.5 4.4 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>'
 const SKIP=new Set(['garnish','additional'])
 const STAPLE=new Set(['ice','water','crushed ice','cracked ice','ice cube','hot water','cold water','still water','pebble ice'])
@@ -393,6 +396,7 @@ function rebuild(){
   all=lib.filter(r=>!over.has(r.id)).concat(mine)
   byId=new Map(all.map(r=>[r.id,r]))
   restat()
+  tryPending()
 }
 // Most bottles carry a canonical id (spirits.gin, liqueur.orange_liqueur).
 // For anything typed in by hand, work one out from the library's own names.
@@ -579,8 +583,43 @@ async function rmBar(id){
 
 // ---------- detail ----------
 let openId=null,confirmDel=false
-function openRecipe(id){openId=id;confirmDel=false;drawSheet();$('#sheet').hidden=false;document.body.style.overflow='hidden';$('#panel').scrollTop=0;$('#panel .close')?.focus()}
-function closeSheet(){$('#sheet').hidden=true;document.body.style.overflow='';openId=null}
+let pendingOpen=null,shareOpen=false,authKnown=false
+const urlSlug=n=>String(n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)
+function recHash(id){const r=byId.get(id);return 'r/'+encodeURIComponent(id)+(r?'/'+urlSlug(r.n):'')}
+function recUrl(id){return location.origin+location.pathname+'#'+recHash(id)}
+function openRecipe(id,fromLink){
+  if(!byId.has(id))return
+  openId=id;confirmDel=false;shareOpen=false;drawSheet();$('#sheet').hidden=false;document.body.style.overflow='hidden';$('#panel').scrollTop=0;$('#panel .close')?.focus()
+  if(!fromLink&&location.hash!=='#'+recHash(id))history.pushState(null,'','#'+recHash(id))
+}
+function closeSheet(keepUrl){
+  $('#sheet').hidden=true;document.body.style.overflow='';openId=null;shareOpen=false
+  if(!keepUrl&&/^#r\//.test(location.hash))history.replaceState(null,'','#'+view)
+}
+// #r/<id>/<name> opens one recipe; anything else is a view
+function route(){
+  const h=decodeURIComponent(location.hash.slice(1))
+  const m=h.match(/^r\/([^/]+)/)
+  if(!m){if(openId)closeSheet(true);pendingOpen=null;return setView(h)}
+  if(!['make','almost','all','fav'].includes(view))setView('all')
+  if(openId&&openId!==m[1])closeSheet(true)
+  pendingOpen=m[1];tryPending()
+}
+function tryPending(){
+  if(!pendingOpen)return
+  if(byId.has(pendingOpen)){const id=pendingOpen;pendingOpen=null;if(openId!==id)openRecipe(id,true);return}
+  if(lib.length&&/^u-/.test(pendingOpen)&&authKnown&&!user){pendingOpen=null;toast('Sign in to see this recipe.')}
+  else if(lib.length&&!/^u-/.test(pendingOpen)){pendingOpen=null;toast('That recipe isn\'t here anymore.')}
+}
+async function shareRecipe(how){
+  const r=byId.get(openId);if(!r)return
+  const url=recUrl(r.id),title=r.n,text=`${r.n}, from J&J's Bar`
+  if(!how&&navigator.share){try{await navigator.share({title,text,url})}catch(e){}return}
+  if(!how){shareOpen=!shareOpen;return drawSheet()}
+  if(how==='copy'){try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){prompt('Copy this link:',url)}}
+  if(how==='email')location.href=`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(text+'\n'+url)}`
+  if(how==='sms')location.href=`sms:?&body=${encodeURIComponent(text+' '+url)}`
+}
 function drawSheet(){
   const r=byId.get(openId);if(!r)return closeSheet()
   const s=stat.get(r.id)||{miss:[]}
@@ -605,7 +644,9 @@ function drawSheet(){
     <div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Ingredients</h3><span class="chips" style="margin:0"><button class="chip" data-units="oz" aria-pressed="${units==='oz'}">oz</button><button class="chip" data-units="ml" aria-pressed="${units==='ml'}">ml</button></span></div><ul class="ilist">${ings}</ul></div>
     ${steps?`<div><h3>Steps</h3><ol class="steps">${steps}</ol></div>`:''}
     ${vars?`<div><h3>Variations</h3>${vars}</div>`:''}
-    <div class="acts">${db?`<button class="btn" data-edit="${esc(r.id)}">Edit</button><button class="btn" data-del>Delete</button>`:''}</div>
+    <div class="acts"><button class="btn" data-share aria-expanded="${shareOpen}">${SHARE_ICO} Share</button>${user?`<button class="btn" data-edit="${esc(r.id)}">Edit</button><button class="btn" data-del>Delete</button>`:''}</div>
+    ${shareOpen?`<div class="sharebox"><button class="btn" data-shareto="copy">Copy link</button><button class="btn" data-shareto="email">Email</button><button class="btn" data-shareto="sms">Text message</button></div>`:''}
+    ${r.ours&&!r.over?'':''}
     ${confirmDel?`<div class="confirm"><b>Delete ${esc(r.n)}?</b><span>This removes it for both of you.</span><div class="acts"><button class="btn pri" data-delyes>Yes, delete</button><button class="btn" data-delno>Keep it</button></div></div>`:''}
   </div>`
 }
@@ -951,6 +992,8 @@ document.addEventListener('click',e=>{
   if(d.spirit){spirit=spirit===d.spirit?'':d.spirit;limit=PAGE;return render()}
   if(d.togfav)return togFav(d.togfav)
   if(d.edit)return startEdit(d.edit)
+  if(d.share!==undefined)return shareRecipe()
+  if(d.shareto)return shareRecipe(d.shareto)
   if(d.del!==undefined){confirmDel=true;drawSheet()
     const c=document.querySelector('#panel .confirm')
     if(c){c.scrollIntoView?.({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});c.querySelector('[data-delno]')?.focus({preventScroll:true})}
@@ -995,7 +1038,7 @@ $('#scanCam').addEventListener('change',e=>scanPhoto(e.target.files[0]))
 $('#importBtn').addEventListener('click',importReply)
 $('#starterBtn').addEventListener('click',loadStarter)
 $('#acct').addEventListener('click',()=>user?firebase.auth().signOut():signIn())
-window.addEventListener('hashchange',()=>setView(location.hash.slice(1)))
+window.addEventListener('hashchange',route)
 
 // ---------- data loading ----------
 async function loadLibrary(){
@@ -1084,15 +1127,16 @@ function connect(){
   db.enablePersistence({synchronizeTabs:true}).catch(()=>{})
   firebase.auth().getRedirectResult().catch(()=>{})
   firebase.auth().onAuthStateChanged(u=>{
-    user=u;drawAcct();stop()
+    user=u;authKnown=true;drawAcct();stop()
     $('#photoBox').hidden=!u;$('#scanPick').hidden=!u
     if(u){sys('');start()}
     else sys('Sign in with Google to see our bar and save recipes. You can still browse every recipe.')
+    if(!u)tryPending()
   })
 }
 
 resetForm()
-setView(location.hash.slice(1)||'make')
+if(!location.hash)history.replaceState(null,'','#make');route()
 loadLibrary()
 connect()
 }
