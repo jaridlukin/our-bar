@@ -951,7 +951,10 @@ document.addEventListener('click',e=>{
   if(d.spirit){spirit=spirit===d.spirit?'':d.spirit;limit=PAGE;return render()}
   if(d.togfav)return togFav(d.togfav)
   if(d.edit)return startEdit(d.edit)
-  if(d.del!==undefined){confirmDel=true;return drawSheet()}
+  if(d.del!==undefined){confirmDel=true;drawSheet()
+    const c=document.querySelector('#panel .confirm')
+    if(c){c.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});c.querySelector('[data-delno]')?.focus({preventScroll:true})}
+    return}
   if(d.delno!==undefined){confirmDel=false;return drawSheet()}
   if(d.delyes!==undefined)return delRecipe()
   if(d.rmrow!==undefined){rows.splice(+d.rmrow,1);return drawRows()}
