@@ -636,7 +636,7 @@ function drawSheet(){
   const status=s.miss.length===0?'<span style="color:var(--ok);font-weight:600">You have everything for this one.</span>':`<span style="color:var(--bad);font-weight:600">Missing ${esc(s.miss.map(i=>i.n).join(', '))}</span>`
   $('#panel').innerHTML=`<div class="hero">${img?`<img referrerpolicy="no-referrer" src="${esc(img)}" alt="">`:glassArt(r.g)+addPic()}${heart(r)}<button class="close" aria-label="Close">×</button></div>
   <div class="pbody">
-    <div><h2 id="dName">${esc(r.n)}</h2><p class="by">${r.over?'Library, edited':r.ours?'Our recipe':'Library'}${r.a?' · '+esc(r.a):''}</p></div>
+    <div><h2 id="dName">${esc(r.n)}</h2>${r.a?`<p class="by">${esc(r.a)}</p>`:''}</div>
     ${r.d?`<p style="margin:0">${esc(r.d)}</p>`:''}
     ${r.src&&/^https?:/.test(r.src)?`<p class="src">From <a href="${esc(r.src)}" target="_blank" rel="noopener noreferrer">${esc(hostOf(r.src))}</a></p>`:''}
     <p style="margin:0">${status}</p>
@@ -1064,15 +1064,16 @@ async function loadLibrary(){
     rebuild()
   }catch(e){sys('The recipe library didn\'t load. Reload to try again.')}
 }
-function watch(col,fn){
+function watch(col,fn,pub){
   let done=false
   const t=setTimeout(()=>{if(!done)sys('Can\'t reach your saved bar yet. It will appear when the connection comes back.')},10000)
   let first=true
-  unsubs.push(db.collection(col).onSnapshot({includeMetadataChanges:true},s=>{
+  ;(pub?pubUnsubs:unsubs).push(db.collection(col).onSnapshot({includeMetadataChanges:true},s=>{
     if(!s.metadata.fromCache&&!done){done=true;clearTimeout(t);if($('#sysNote').textContent.startsWith('Can\'t reach'))sys('')}
     if(first||s.docChanges().length){first=false;fn(s)}
   },e=>{
     done=true;clearTimeout(t)
+    if(pub&&!user)return
     sys(e&&e.code==='permission-denied'?'This Google account isn\'t on the guest list. Sign out and use the account that was added.':'Your saved bar couldn\'t be loaded. Reload to try again.')
   }))
 }
@@ -1091,18 +1092,23 @@ function drawAcct(){
 }
 function stop(){
   unsubs.forEach(u=>u());unsubs=[]
-  bar=new Map();favs=new Set();mineRaw=[];photos=new Map()
-  rebuild()
+  bar=new Map();favs=new Set()
+  restat()
 }
-function start(){
-  watch('bar',s=>{bar=new Map(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata.fromCache)starterOffer(s.empty);restat()})
-  watch('favs',s=>{favs=new Set(s.docs.map(d=>d.id));render();if(openId)drawSheet()})
-  watch('photos',s=>{photos=new Map(s.docs.map(d=>[d.id,d.data().data]));render();if(openId)drawSheet()})
+// Recipes and their photos are readable by anyone; the bar and favorites are private.
+let pubUnsubs=[]
+function startPublic(){
+  pubUnsubs.forEach(u=>u());pubUnsubs=[]
+  watch('photos',s=>{photos=new Map(s.docs.map(d=>[d.id,d.data().data]));render();if(openId)drawSheet()},true)
   watch('recipes',s=>{
     mineRaw=s.docs.map(d=>{const x=d.data();return {...x,id:x.over||'u-'+d.id,docId:d.id,ing:x.ing||[]}})
     rebuild()
     if(openId)drawSheet()
-  })
+  },true)
+}
+function start(){
+  watch('bar',s=>{bar=new Map(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata.fromCache)starterOffer(s.empty);restat()})
+  watch('favs',s=>{favs=new Set(s.docs.map(d=>d.id));render();if(openId)drawSheet()})
 }
 // first visit with an empty shelf: offer the starting inventory
 function starterOffer(empty){
@@ -1129,6 +1135,7 @@ function connect(){
   firebase.auth().onAuthStateChanged(u=>{
     user=u;authKnown=true;drawAcct();stop()
     $('#photoBox').hidden=!u;$('#scanPick').hidden=!u
+    startPublic()
     if(u){sys('');start()}
     else sys('Sign in with Google to see our bar and save recipes. You can still browse every recipe.')
     if(!u)tryPending()

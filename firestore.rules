@@ -1,15 +1,23 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Only the two of us can read or change the bar, our recipes, photos and favorites.
     function isUs() {
       return request.auth != null
         && request.auth.token.email_verified == true
         && request.auth.token.email.lower() in ['EMAIL_1', 'EMAIL_2'];
     }
+    // Recipes and their photos: anyone can read, only the two of us can change.
+    match /recipes/{doc} {
+      allow read: if true;
+      allow write: if isUs();
+    }
+    match /photos/{doc} {
+      allow read: if true;
+      allow write: if isUs();
+    }
+    // Bar inventory and favorites stay private.
     match /{collection}/{doc} {
-      allow read, write: if isUs()
-        && collection in ['bar', 'recipes', 'favs', 'photos'];
+      allow read, write: if isUs() && collection in ['bar', 'favs'];
     }
   }
 }
