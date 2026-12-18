@@ -334,6 +334,14 @@ const PAGE=48
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9 ]+/g,' ').replace(DROP,' ').split(/\s+/).filter(Boolean).map(w=>w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w).join(' ')
 const FILL=new Set(['liqueur','liquor','spirit','the','of','de','di','la','le','el','du','original','originale','brand','classic'])
 const toks=s=>norm(s).split(' ').filter(w=>w&&!FILL.has(w))
+// Some categories hold bottles that aren't interchangeable. When a recipe names the type,
+// the bar needs a bottle of that type, not just anything in the category.
+const SUBTYPES={
+  'spirits.whiskey':[['bourbon','Bourbon',/bourbon/],['rye','Rye whiskey',/\brye\b/],['scotch','Scotch',/scotch|islay|speyside|highland|single malt|blended malt|glen|laphroaig|talisker|ardbeg|lagavulin|macallan|dewar|johnnie walker|monkey shoulder|famous grouse|chivas|balvenie/],['irish','Irish whiskey',/irish|jameson|bushmills|tullamore|redbreast|powers/],['japanese','Japanese whisky',/japanese|suntory|toki|nikka|hibiki|yamazaki/]],
+  'wine_sparkling.fortified_wine':[['sherry','Sherry',/sherry|\bfino\b|manzanilla|amontillado|oloroso|palo cortado|pedro xim|\bpx\b/],['port','Port',/\bport\b|tawny|ruby port/],['madeira','Madeira',/madeira/],['marsala','Marsala',/marsala/]],
+  'spirits.brandy_cognac':[['pisco','Pisco',/pisco/],['calvados','Apple brandy',/calvados|apple brandy|applejack/],['armagnac','Armagnac',/armagnac/],['cognac','Cognac',/cognac/]]
+}
+function subtypeOf(c,name){const n=String(name||'').toLowerCase();for(const [k,label,re] of SUBTYPES[c]||[])if(re.test(n))return {k,label,re};return null}
 const LOOSE=/\.flavored$|other|aperitivo_bitter|herbal_liqueur|aromatized/
 const group=c=>String(c||'').split('.')[0]
 const slug=s=>norm(s).replace(/ /g,'-').slice(0,120)||('x'+Date.now())
@@ -356,7 +364,7 @@ let lib=[],mine=[],all=[],byId=new Map()
 let bar=new Map(),favs=new Set(),vocab=new Map(),canonName=new Map()
 let view='make',limit=PAGE,unlockKey='',glass='',spirit=''
 let db=null,user=null,photos=new Map(),unsubs=[]
-let barToks=[],barCanon=new Set(),memo=new Map(),stat=new Map(),mineRaw=[]
+let barToks=[],barItems=[],barCanon=new Set(),memo=new Map(),stat=new Map(),mineRaw=[]
 
 function imgOf(r){return r.ours?(r.photo&&photos.get(r.photo))||r.img||photos.get('for-'+r.id)||'':(r.img||photos.get('for-'+r.id)||'')}
 function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600)}
@@ -372,7 +380,8 @@ function prep(r,ours){
     const skip=!!i.o||SKIP.has(p)||group(c)==='garnish'||STAPLE.has(n)||!n
     const alts=[...String(i.n||'').split('/'),...(i.sub||[])].map(toks).filter(a=>a.length)
     const strict=!!c&&!LOOSE.test(c)
-    return {...i,c,key:strict?c:n,alts,strict,skip}
+    const sub=strict?subtypeOf(c,i.n):null
+    return {...i,c,key:strict?(sub?c+'|'+sub.k:c):n,alts,strict,skip,sub}
   })
   const text=' '+norm([r.n,(r.tags||[]).join(' '),ing.map(i=>i.n).join(' '),r.g].join(' '))
   const desc=' '+norm(r.d)+' '
@@ -402,15 +411,16 @@ function canonFor(b){
   return [...out]
 }
 function covered(i){
-  const m=i.strict?i.c:'n|'+i.alts.map(a=>a.join(' ')).join('/')
+  const m=i.strict?i.key:'n|'+i.alts.map(a=>a.join(' ')).join('/')
   if(memo.has(m))return memo.get(m)
-  const v=i.strict?barCanon.has(i.c):i.alts.some(a=>barToks.some(t=>a.every(w=>t.has(w))))
+  const v=i.sub?barItems.some(b=>b.canon.includes(i.c)&&i.sub.re.test(b.name)):i.strict?barCanon.has(i.c):i.alts.some(a=>barToks.some(t=>a.every(w=>t.has(w))))
   memo.set(m,v);return v
 }
 function restat(){
   const items=[...bar.values()]
   barToks=items.map(b=>new Set(toks(b.name)))
-  barCanon=new Set(items.flatMap(canonFor))
+  barItems=items.map(b=>({name:String(b.name||'').toLowerCase(),canon:canonFor(b)}))
+  barCanon=new Set(barItems.flatMap(b=>b.canon))
   memo=new Map();stat=new Map()
   for(const r of all){
     const need=r.ing.filter(i=>!i.skip)
@@ -488,7 +498,7 @@ function renderUnlock(){
   const tally=new Map()
   for(const r of all){
     const s=stat.get(r.id);if(!s||s.miss.length!==1)continue
-    const i=s.miss[0],t=tally.get(i.key)||{n:(i.strict&&canonName.get(i.c))||i.n,c:0};t.c++;tally.set(i.key,t)
+    const i=s.miss[0],t=tally.get(i.key)||{n:(i.sub&&i.sub.label)||(i.strict&&canonName.get(i.c))||i.n,c:0};t.c++;tally.set(i.key,t)
   }
   const top=[...tally.entries()].sort((a,b)=>b[1].c-a[1].c).slice(0,10)
   if(unlockKey&&!tally.has(unlockKey))unlockKey=''
@@ -548,7 +558,7 @@ function renderBar(){
   $('#barSub').textContent=bar.size?`${bar.size} item${bar.size===1?'':'s'} on the shelf, enough for ${m} drinks. Ice and water are always assumed.`:'Nothing here yet. Add what you own and the app works out what you can make.'
   $('#groups').innerHTML=[...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([c,items])=>`<div class="group"><h3>${esc(c)}<small>${items.length}</small></h3><div class="items">${items.sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,b])=>`<span class="item">${esc(b.name)}<button data-rm="${esc(id)}" aria-label="Remove ${esc(b.name)}">×</button></span>`).join('')}</div></div>`).join('')
   const tally=new Map()
-  for(const r of all){const s=stat.get(r.id);if(!s||s.miss.length!==1)continue;const i=s.miss[0],t=tally.get(i.key)||{n:(i.strict&&canonName.get(i.c))||i.n,c:0};t.c++;tally.set(i.key,t)}
+  for(const r of all){const s=stat.get(r.id);if(!s||s.miss.length!==1)continue;const i=s.miss[0],t=tally.get(i.key)||{n:(i.sub&&i.sub.label)||(i.strict&&canonName.get(i.c))||i.n,c:0};t.c++;tally.set(i.key,t)}
   const top=[...tally.values()].sort((a,b)=>b.c-a.c).slice(0,12)
   $('#suggest').innerHTML=top.length?`<h3>Worth buying next</h3><div class="chips">${top.map(t=>`<button class="chip" data-addbar="${esc(t.n)}">+ ${esc(t.n)}<small>unlocks ${t.c}</small></button>`).join('')}</div>`:''
 }
