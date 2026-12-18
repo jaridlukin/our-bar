@@ -1,23 +1,46 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isUs() {
-      return request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email.lower() in ['EMAIL_1', 'EMAIL_2'];
-    }
-    // Recipes and their photos: anyone can read, only the two of us can change.
-    match /recipes/{doc} {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function email() { return request.auth.token.email.lower(); }
+    function isAdmin() { return signedIn() && email() == 'ADMIN_EMAIL'; }
+    function hasHH() { return signedIn() && exists(/databases/$(database)/documents/users/$(email())); }
+    function me() { return get(/databases/$(database)/documents/users/$(email())).data; }
+    function inHH(h) { return hasHH() && me().household == h; }
+    function isPrimaryOf(h) { return get(/databases/$(database)/documents/households/$(h)).data.primary == email(); }
+
+    // Shared master recipes: anyone reads; households can add new ones; only the admin changes or removes.
+    match /recipes/{d} {
       allow read: if true;
-      allow write: if isUs();
+      allow create: if isAdmin() || (hasHH() && !('over' in request.resource.data) && request.resource.data.hh == me().household);
+      allow update, delete: if isAdmin();
     }
-    match /photos/{doc} {
+    match /photos/{d} {
       allow read: if true;
-      allow write: if isUs();
+      allow create: if isAdmin() || (hasHH() && request.resource.data.hh == me().household);
+      allow update, delete: if isAdmin() || (hasHH() && resource.data.hh == me().household);
     }
-    // Bar inventory and favorites stay private.
-    match /{collection}/{doc} {
-      allow read, write: if isUs() && collection in ['bar', 'favs'];
+    // People: the admin manages everyone; a household's primary adds and removes members.
+    match /users/{em} {
+      allow get: if signedIn() && (em == email() || isAdmin() || (hasHH() && resource.data.household == me().household));
+      allow list: if isAdmin() || (hasHH() && resource.data.household == me().household);
+      allow create: if isAdmin() || (hasHH() && request.resource.data.household == me().household
+                       && isPrimaryOf(me().household) && request.resource.data.role == 'member'
+                       && !('admin' in request.resource.data));
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || (hasHH() && resource.data.household == me().household
+                       && isPrimaryOf(me().household) && resource.data.role == 'member');
     }
+    // Each household's own bar, favorites, private recipes, and photos.
+    match /households/{h} {
+      allow read: if isAdmin() || inHH(h);
+      allow write: if isAdmin();
+      match /{sub}/{d} {
+        allow read, write: if (isAdmin() || inHH(h)) && sub in ['bar', 'favs', 'recipes', 'photos'];
+      }
+    }
+    // Old shared bar and favorites, kept readable by the admin until they're moved.
+    match /bar/{d} { allow read: if isAdmin(); }
+    match /favs/{d} { allow read: if isAdmin(); }
   }
 }

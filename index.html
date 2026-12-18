@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>J&amp;J's Bar</title>
+<title>Tres J's Bar</title>
 <meta name="description" content="Our home bar: every recipe we have, what we can make tonight, and what's one bottle away.">
 <meta name="theme-color" content="#6a1830">
 <link rel="manifest" href="manifest.json">
@@ -37,6 +37,7 @@ button{cursor:pointer}
 .bar1{display:flex;align-items:center;gap:12px;min-height:56px}
 .acct{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff55;background:transparent;color:#fff;font-weight:600;font-size:14px;margin-top:14px}
 .brand{display:flex;align-items:baseline;gap:12px;flex:1;flex-wrap:wrap;padding-top:14px}
+.brand .ver{font-family:Inter,system-ui,sans-serif;font-size:.36em;font-weight:600;letter-spacing:0;opacity:.9;white-space:nowrap}
 .brand .tm{font-family:Inter,system-ui,sans-serif;font-size:.3em;font-weight:600;vertical-align:super;margin-left:2px;opacity:.85}
 .foot{text-align:center;font-size:13px;color:var(--soft);padding:8px 16px 32px}
 .brand h1{font-family:'DM Serif Display',Georgia,serif;font-weight:400;letter-spacing:.01em;font-size:clamp(34px,6vw,50px);color:#fff}
@@ -53,7 +54,7 @@ button{cursor:pointer}
 <header class="top">
   <div class="wrap">
     <div class="bar1">
-      <div class="brand"><h1>J&amp;J's Bar<sup class="tm" aria-label="trademark">™</sup></h1></div>
+      <div class="brand"><h1>Tres J's Bar<sup class="tm" aria-label="trademark">™</sup> <span class="ver" id="ver"></span></h1></div>
       <button class="acct" id="acct" type="button" hidden>Sign in</button>
     </div>
     <form class="search" id="searchForm" role="search">
@@ -143,8 +144,13 @@ main.wrap{padding-top:14px;padding-bottom:24px}
 .sugg{margin-top:4px}
 .sugg h3{font-size:20px;margin:24px 0 10px}
 </style>
+  <section id="vPeople" hidden>
+    <div class="lead"><div><h2>Household</h2><p id="pplSub"></p></div></div>
+    <div id="pplMine"></div>
+    <div id="pplAdmin"></div>
+  </section>
   <section id="vBar" hidden>
-    <div class="lead"><div><h2>My bar</h2><p id="barSub">What's on the shelf. Ice and water are always assumed.</p></div></div>
+    <div class="lead"><div><h2>My bar</h2><p id="barSub">What's on the shelf. Ice and water are always assumed.</p></div><a class="btn" href="#people" id="peopleLink" hidden>Household</a></div>
     <div class="barhead">
       <form class="adder" id="addForm">
         <input id="addInput" list="vocab" placeholder="Add a bottle or mixer, e.g. Campari" autocomplete="off" aria-label="Ingredient to add">
@@ -152,7 +158,7 @@ main.wrap{padding-top:14px;padding-bottom:24px}
       </form>
       <datalist id="vocab"></datalist>
     </div>
-    <p class="note" id="starter" hidden>The shelf is empty. <button class="btn lime" type="button" id="starterBtn">Load our starting bar</button></p>
+    <p class="note" id="starter" hidden>The shelf is empty. <button class="btn lime" type="button" id="starterBtn">Load a starter bar</button></p>
     <div class="groups" id="groups"></div>
     <div class="sugg" id="suggest"></div>
   </section>
@@ -227,12 +233,14 @@ label.f textarea{min-height:150px;resize:vertical}
         <p class="status" id="imgUrlStatus" aria-live="polite"></p>
         <div class="thumbs" id="photoThumb"></div>
       </div>
+      <label class="chk" id="shareRow"><input type="checkbox" id="fShare"> Share with all households</label>
+      <label class="chk" id="allRow" hidden><input type="checkbox" id="fAll" checked> Change for every household</label>
       <div class="acts"><button class="btn pri" type="submit" id="saveBtn">Save recipe</button><button class="btn" type="button" id="resetBtn">Clear form</button></div>
       <p class="status" id="saveStatus" aria-live="polite"></p>
     </form>
   </section>
 </main>
-<footer class="foot">© <span id="yr">2026</span> J&amp;J's Bar. All rights reserved.</footer>
+<footer class="foot">© <span id="yr">2026</span> Tres J's Bar. All rights reserved.</footer>
 
 <style>
 .sheet{position:fixed;inset:0;background:#0009;display:flex;justify-content:center;align-items:flex-end;z-index:20}
@@ -265,6 +273,13 @@ label.f textarea{min-height:150px;resize:vertical}
 .var{background:var(--blush);border-radius:14px;padding:12px 14px;margin-top:8px}
 .var p{margin:4px 0 0;color:var(--soft)}
 .acts .btn{display:inline-flex;align-items:center;gap:6px}
+.chk{display:flex;align-items:center;gap:10px;font-weight:600;min-height:44px}.chk input{width:22px;height:22px}
+.people{display:grid;gap:10px;margin:8px 0 22px}
+.person{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.person small{display:block;color:var(--soft);font-size:13px}
+.pform{display:grid;gap:8px;margin:6px 0 22px}.pform .row{display:flex;gap:8px;flex-wrap:wrap}
+.pform input,.pform select{flex:1;min-width:160px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
+.hhcard{border-top:1px solid var(--line);padding-top:14px;margin-top:6px}
 .sharebox{display:flex;flex-wrap:wrap;gap:8px}
 .confirm{background:var(--blush);border-radius:14px;padding:14px;display:grid;gap:10px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:24px;z-index:30;font-weight:500;max-width:90vw}
@@ -331,7 +346,7 @@ const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-
 const SKIP=new Set(['garnish','additional'])
 const STAPLE=new Set(['ice','water','crushed ice','cracked ice','ice cube','hot water','cold water','still water','pebble ice'])
 const DROP=/\b(fresh|freshly|squeezed|homemade|good|quality|premium|chilled)\b/g
-const VIEWS=['make','almost','all','fav','bar','add']
+const VIEWS=['make','almost','all','fav','bar','add','people']
 const PAGE=48
 
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9 ]+/g,' ').replace(DROP,' ').split(/\s+/).filter(Boolean).map(w=>w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w).join(' ')
@@ -366,9 +381,12 @@ function qty(q,u){
 let lib=[],mine=[],all=[],byId=new Map()
 let bar=new Map(),favs=new Set(),vocab=new Map(),canonName=new Map()
 let view='make',limit=PAGE,unlockKey='',glass='',spirit=''
-let db=null,user=null,photos=new Map(),unsubs=[]
+let db=null,user=null,photos=new Map(),pubPhotos=new Map(),hhPhotos=new Map(),unsubs=[]
+let me=null,hh=null,hhRaw=[]
+const H=c=>db.collection('households').doc(hh).collection(c)
 let barToks=[],barItems=[],barCanon=new Set(),memo=new Map(),stat=new Map(),mineRaw=[]
 
+function isAdmin(){return !!(me&&me.admin)}
 function imgOf(r){return r.ours?(r.photo&&photos.get(r.photo))||r.img||photos.get('for-'+r.id)||'':(r.img||photos.get('for-'+r.id)||'')}
 function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600)}
 function sys(t){const el=$('#sysNote');el.textContent=t;el.hidden=!t}
@@ -390,10 +408,14 @@ function prep(r,ours){
   const desc=' '+norm(r.d)+' '
   return {...r,ing,ours,text,desc,gk:glassKind(r.g),sp:spiritsOf(ing)}
 }
+// Recipes come in layers: the built-in library, then the shared master changes,
+// then this household's private changes on top.
 function rebuild(){
-  const over=new Set(mineRaw.filter(x=>x.over).map(x=>x.over))
-  mine=mineRaw.filter(x=>!x.hidden).map(x=>prep(x,true))
-  all=lib.filter(r=>!over.has(r.id)).concat(mine)
+  const mOver=new Set(mineRaw.filter(x=>x.over).map(x=>x.over))
+  const master=lib.filter(r=>!mOver.has(r.id)).concat(mineRaw.filter(x=>!x.hidden).map(x=>prep(x,true)))
+  const hOver=new Set(hhRaw.filter(x=>x.over).map(x=>x.over))
+  mine=hhRaw.filter(x=>!x.hidden).map(x=>prep(x,true))
+  all=master.filter(r=>!hOver.has(r.id)).concat(mine)
   byId=new Map(all.map(r=>[r.id,r]))
   restat()
   tryPending()
@@ -442,6 +464,8 @@ function setView(v){
   $('#vList').hidden=!['make','almost','all','fav'].includes(view)
   $('#vBar').hidden=view!=='bar'
   $('#vAdd').hidden=view!=='add'
+  $('#vPeople').hidden=view!=='people'
+  if(view==='people')renderPeople()
   render()
 }
 function matches(r,q){
@@ -534,7 +558,7 @@ function render(){
   $('#nFav').textContent=all.filter(r=>favs.has(r.id)).length||''
   $('#nBar').textContent=bar.size||''
   if(view==='bar')return renderBar()
-  if(view==='add')return
+  if(view==='add'||view==='people')return
   const T={make:['Make now','Drinks you can pour with what\'s on the shelf.'],almost:['One away','Each of these needs just one more ingredient.'],fav:['Favorites','Drinks you have hearted.'],all:['All recipes','The whole library plus everything we\'ve added.']}
   $('#lTitle').textContent=T[view][0];$('#lSub').textContent=T[view][1]
   renderUnlock();renderSpirits(view);renderGlasses(view)
@@ -573,12 +597,12 @@ async function addBar(name){
   const id=slug(name)
   if(bar.has(id))return toast(name+' is already on the shelf')
   const v=vocab.get(norm(name)),nm=v?v.name:name
-  try{await db.doc('bar/'+id).set({name:nm,canon:canonFor({name:nm}),at:Date.now()});toast('Added '+nm)}
+  try{await H('bar').doc(id).set({name:nm,canon:canonFor({name:nm}),at:Date.now()});toast('Added '+nm)}
   catch(e){toast(e&&e.code==='permission-denied'?'This account can\'t change the bar.':'Could not save. Try again.')}
 }
 async function rmBar(id){
   if(!db)return
-  try{await db.doc('bar/'+id).delete()}catch(e){toast('Could not remove. Try again.')}
+  try{await H('bar').doc(id).delete()}catch(e){toast('Could not remove. Try again.')}
 }
 
 // ---------- detail ----------
@@ -613,7 +637,8 @@ function tryPending(){
 }
 async function shareRecipe(how){
   const r=byId.get(openId);if(!r)return
-  const url=recUrl(r.id),title=r.n,text=`${r.n}, from J&J's Bar`
+  if(r.scope==='h'&&!r.over)return toast('Only your household can open this one. To share it, choose Edit, then Share with all households.')
+  const url=recUrl(r.id),title=r.n,text=`${r.n}, from Tres J's Bar`
   if(!how&&navigator.share){try{await navigator.share({title,text,url})}catch(e){}return}
   if(!how){shareOpen=!shareOpen;return drawSheet()}
   if(how==='copy'){try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){prompt('Copy this link:',url)}}
@@ -644,10 +669,10 @@ function drawSheet(){
     <div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Ingredients</h3><span class="chips" style="margin:0"><button class="chip" data-units="oz" aria-pressed="${units==='oz'}">oz</button><button class="chip" data-units="ml" aria-pressed="${units==='ml'}">ml</button></span></div><ul class="ilist">${ings}</ul></div>
     ${steps?`<div><h3>Steps</h3><ol class="steps">${steps}</ol></div>`:''}
     ${vars?`<div><h3>Variations</h3>${vars}</div>`:''}
-    <div class="acts"><button class="btn" data-share aria-expanded="${shareOpen}">${SHARE_ICO} Share</button>${user?`<button class="btn" data-edit="${esc(r.id)}">Edit</button><button class="btn" data-del>Delete</button>`:''}</div>
+    <div class="acts"><button class="btn" data-share aria-expanded="${shareOpen}">${SHARE_ICO} Share</button>${hh?`<button class="btn" data-edit="${esc(r.id)}">Edit</button><button class="btn" data-del>Delete</button>`:''}</div>
     ${shareOpen?`<div class="sharebox"><button class="btn" data-shareto="copy">Copy link</button><button class="btn" data-shareto="email">Email</button><button class="btn" data-shareto="sms">Text message</button></div>`:''}
     ${r.ours&&!r.over?'':''}
-    ${confirmDel?`<div class="confirm"><b>Delete ${esc(r.n)}?</b><span>This removes it for both of you.</span><div class="acts"><button class="btn pri" data-delyes>Yes, delete</button><button class="btn" data-delno>Keep it</button></div></div>`:''}
+    ${confirmDel?`<div class="confirm"><b>Delete ${esc(r.n)}?</b><span>${isAdmin()&&r.scope!=='h'?'This removes it for every household.':'This removes it for your household.'}</span><div class="acts"><button class="btn pri" data-delyes>Yes, delete</button><button class="btn" data-delno>Keep it</button></div></div>`:''}
   </div>`
 }
 let picBusy=false
@@ -657,30 +682,30 @@ function addPic(){
   return `<div class="addpic"><label class="btn">📷 Take a photo<input type="file" accept="image/*" capture="environment" data-pic hidden></label><label class="btn">Choose a photo<input type="file" accept="image/*" data-pic hidden></label></div>`
 }
 async function savePic(file){
-  const r=byId.get(openId);if(!r||!file||!db)return
+  const r=byId.get(openId);if(!r||!file||!hh)return
   picBusy=true;drawSheet()
   try{
-    const data=await dataUrl(await shrink(file,900))
-    if(r.ours){
-      const ref=db.collection('photos').doc()
-      await ref.set({data,at:Date.now()})
-      await db.doc('recipes/'+r.docId).update({photo:ref.id})
-    }else await db.doc('photos/for-'+r.id).set({data,at:Date.now()})
+    const data=await dataUrl(await shrink(file,900)),at=Date.now()
+    if(r.scope==='h'){const ref=H('photos').doc();await ref.set({data,at});await H('recipes').doc(r.docId).update({photo:ref.id})}
+    else if(isAdmin()&&r.scope==='m'){const ref=db.collection('photos').doc();await ref.set({data,at,hh});await db.doc('recipes/'+r.docId).update({photo:ref.id})}
+    else if(isAdmin())await db.doc('photos/for-'+r.id).set({data,at,hh})
+    else await H('photos').doc('for-'+r.id).set({data,at})
     toast('Photo saved')
   }catch(e){toast(e&&e.code==='permission-denied'?'This account can\'t save photos.':'Could not save the photo. Try again.')}
   finally{picBusy=false;if(openId===r.id)drawSheet()}
 }
 async function togFav(id){
-  if(!db)return toast('Sign in to save.')
-  try{favs.has(id)?await db.doc('favs/'+id).delete():await db.doc('favs/'+id).set({at:Date.now()})}catch(e){toast('Could not save. Try again.')}
+  if(!hh)return toast(user?'Your account isn\'t in a household yet.':'Sign in to save.')
+  try{favs.has(id)?await H('favs').doc(id).delete():await H('favs').doc(id).set({at:Date.now()})}catch(e){toast('Could not save. Try again.')}
 }
 async function delRecipe(){
-  const r=byId.get(openId);if(!r||!db)return
+  const r=byId.get(openId);if(!r||!hh)return
   try{
-    if(r.ours&&!r.over)await db.doc('recipes/'+r.docId).delete()
-    else await (r.docId?db.doc('recipes/'+r.docId):db.collection('recipes').doc()).set({over:r.over||r.id,hidden:true,n:r.n,at:Date.now()})
-    if(r.photo)db.doc('photos/'+r.photo).delete().catch(()=>{})
-    if(favs.has(r.id))db.doc('favs/'+r.id).delete().catch(()=>{})
+    const hide={over:r.over||r.id,hidden:true,n:r.n,at:Date.now()}
+    if(r.scope==='h'){if(r.over)await H('recipes').doc(r.docId).set(hide);else await H('recipes').doc(r.docId).delete();if(r.photo)H('photos').doc(r.photo).delete().catch(()=>{})}
+    else if(isAdmin()){if(r.scope==='m'&&!r.over)await db.doc('recipes/'+r.docId).delete();else await (r.scope==='m'?db.doc('recipes/'+r.docId):db.collection('recipes').doc()).set(hide)}
+    else await H('recipes').doc().set(hide)
+    if(favs.has(r.id))H('favs').doc(r.id).delete().catch(()=>{})
     closeSheet();toast('Deleted '+r.n)
   }catch(e){toast('Could not delete. Try again.')}
 }
@@ -701,6 +726,7 @@ function fillForm(r){
 function resetForm(){
   editing=null;photoFile=null;photoUrl='';srcUrl='';multi=null;drawMulti()
   $('#recForm').reset();$('#photoThumb').innerHTML='';$('#scanStatus').textContent='';$('#saveStatus').textContent=''
+  $('#shareRow').hidden=false;$('#allRow').hidden=true
   $('#addTitle').textContent='Add a recipe';$('#imgUrlStatus').textContent='';$('#saveBtn').textContent='Save recipe'
   rows=[blankRow(),blankRow(),blankRow()];drawRows()
 }
@@ -708,6 +734,8 @@ function startEdit(id){
   const r=byId.get(id);if(!r)return
   closeSheet();location.hash='add'
   editing=r;fillForm(r);srcUrl=r.src||''
+  $('#shareRow').hidden=!(r.scope==='h'&&!r.over);$('#fShare').checked=false
+  $('#allRow').hidden=!(isAdmin()&&r.scope!=='h');$('#fAll').checked=true
   $('#addTitle').textContent='Edit '+r.n;$('#saveBtn').textContent='Save changes'
   $('#photoThumb').innerHTML=imgOf(r)?`<img referrerpolicy="no-referrer" src="${esc(imgOf(r))}" alt="Current photo">`:''
 }
@@ -932,7 +960,7 @@ function showPhoto(f){
 }
 async function save(ev){
   ev.preventDefault()
-  if(!db){$('#saveStatus').textContent='Sign in to save.';return}
+  if(!hh){$('#saveStatus').textContent=user?'Your account isn\'t in a household yet.':'Sign in to save.';return}
   const name=$('#fName').value.trim()
   if(!name){$('#saveStatus').textContent='Give the recipe a name first.';$('#fName').focus();return}
   const ing=rows.filter(r=>String(r.n).trim()).map(r=>{
@@ -942,26 +970,25 @@ async function save(ev){
   if(!ing.length){$('#saveStatus').textContent='Add at least one ingredient.';return}
   $('#saveBtn').disabled=true;$('#saveStatus').textContent='Saving…'
   try{
+    // Where this goes: shared master (admin edits, or a new recipe shared with everyone) or this household only
+    const publish=editing&&editing.scope==='h'&&!editing.over&&$('#fShare').checked
+    const toMaster=editing?(publish||(isAdmin()&&editing.scope!=='h'&&$('#fAll').checked)):$('#fShare').checked
+    const photoCol=toMaster?db.collection('photos'):H('photos')
     let photo=editing?editing.photo||'':''
-    if(!photoFile&&photoUrl){
-      const ref=db.collection('photos').doc()
-      await ref.set({data:photoUrl,at:Date.now()})
-      if(editing&&editing.photo)db.doc('photos/'+editing.photo).delete().catch(()=>{})
-      photo=ref.id
-    }
-    if(photoFile){
-      $('#saveStatus').textContent='Saving photo…'
-      const ref=db.collection('photos').doc()
-      await ref.set({data:await dataUrl(await shrink(photoFile,900)),at:Date.now()})
-      if(editing&&editing.photo)db.doc('photos/'+editing.photo).delete().catch(()=>{})
-      photo=ref.id
-    }
-    const base=editing&&(editing.over||!editing.ours)?{over:editing.over||editing.id,img:editing.img||''}:{}
-    const doc={...base,n:name,d:$('#fDesc').value.trim(),g:$('#fGlass').value.trim(),ice:$('#fIce').value.trim(),t:$('#fTech').value.trim(),gar:$('#fGar').value.trim(),ins:$('#fSteps').value.split('\n').map(s=>s.trim()).filter(Boolean),ing,photo,src:srcUrl||'',at:editing?editing.at||Date.now():Date.now(),edited:Date.now()}
-    const ref=editing&&editing.docId?db.doc('recipes/'+editing.docId):db.collection('recipes').doc()
+    const newPhoto=async data=>{const ref=photoCol.doc();await ref.set(toMaster?{data,at:Date.now(),hh}:{data,at:Date.now()});return ref.id}
+    if(!photoFile&&photoUrl)photo=await newPhoto(photoUrl)
+    if(photoFile){$('#saveStatus').textContent='Saving photo…';photo=await newPhoto(await dataUrl(await shrink(photoFile,900)))}
+    // Editing something that isn't this layer's own recipe makes an override of it
+    const overId=editing?(toMaster?(editing.scope==='m'?editing.over:editing.id):(editing.scope==='h'?editing.over:editing.id)):null
+    const base=overId?{over:overId,img:editing.img||''}:{}
+    const doc={...base,...(toMaster&&(!editing||publish)?{hh,by:firstName()}:{}),n:name,d:$('#fDesc').value.trim(),g:$('#fGlass').value.trim(),ice:$('#fIce').value.trim(),t:$('#fTech').value.trim(),gar:$('#fGar').value.trim(),ins:$('#fSteps').value.split('\n').map(s=>s.trim()).filter(Boolean),ing,photo,src:srcUrl||'',at:editing?editing.at||Date.now():Date.now(),edited:Date.now()}
+    const col=toMaster?db.collection('recipes'):H('recipes')
+    const sameLayer=editing&&editing.docId&&((toMaster&&editing.scope==='m')||(!toMaster&&editing.scope==='h'))
+    const ref=sameLayer?col.doc(editing.docId):col.doc()
     await ref.set(doc)
-    const id=doc.over||'u-'+ref.id
-    toast(editing?'Saved changes':'Added '+name)
+    if(publish)await H('recipes').doc(editing.docId).delete()
+    const id=doc.over||(toMaster?'u-':'h-')+ref.id
+    toast(editing?'Saved changes':toMaster?'Added '+name+' for every household':'Added '+name)
     if(multi&&!editing&&multi.cur>=0){
       multi.done.add(multi.cur);const keep=multi
       if(keep.done.size<keep.list.length){
@@ -992,6 +1019,7 @@ document.addEventListener('click',e=>{
   if(d.spirit){spirit=spirit===d.spirit?'':d.spirit;limit=PAGE;return render()}
   if(d.togfav)return togFav(d.togfav)
   if(d.edit)return startEdit(d.edit)
+  if(d.rmuser)return removeMember(d.rmuser)
   if(d.share!==undefined)return shareRecipe()
   if(d.shareto)return shareRecipe(d.shareto)
   if(d.del!==undefined){confirmDel=true;drawSheet()
@@ -1068,7 +1096,7 @@ function watch(col,fn,pub){
   let done=false
   const t=setTimeout(()=>{if(!done)sys('Can\'t reach your saved bar yet. It will appear when the connection comes back.')},10000)
   let first=true
-  ;(pub?pubUnsubs:unsubs).push(db.collection(col).onSnapshot({includeMetadataChanges:true},s=>{
+  ;(pub?pubUnsubs:unsubs).push((typeof col==='string'?db.collection(col):col).onSnapshot({includeMetadataChanges:true},s=>{
     if(!s.metadata.fromCache&&!done){done=true;clearTimeout(t);if($('#sysNote').textContent.startsWith('Can\'t reach'))sys('')}
     if(first||s.docChanges().length){first=false;fn(s)}
   },e=>{
@@ -1085,30 +1113,103 @@ async function signIn(){
     if(e&&e.code!=='auth/popup-closed-by-user')toast('Sign-in didn\'t work. Try again.')
   }
 }
+async function joinHousehold(u){
+  try{
+    const d=await db.doc('users/'+String(u.email||'').toLowerCase()).get()
+    if(user!==u)return
+    if(!d.exists){sys('This Google account isn\'t set up yet. Ask Jarid to add you to a household. You can still browse every recipe.');drawAcct();return}
+    me=d.data();hh=me.household;sys('');drawAcct();start();render();if(view==='people')renderPeople()
+  }catch(e){if(user===u)sys(e&&e.code==='permission-denied'?'This Google account isn\'t set up yet. Ask Jarid to add you to a household.':'Your household couldn\'t be loaded. Reload to try again.')}
+}
+// ---------- households ----------
+const emailOk=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
+async function getMembers(h){return (await db.collection('users').where('household','==',h).get()).docs.map(d=>({email:d.id,...d.data()}))}
+function personRow(m,canRm){
+  const you=user&&m.email===String(user.email).toLowerCase()
+  return `<div class="person"><span><b>${esc(m.name||m.email)}</b>${you?' (you)':''}<small>${esc(m.email)} · ${m.role==='primary'?'Primary':'Member'}${m.admin?' · Admin':''}</small></span>${canRm&&!you&&(isAdmin()||m.role!=='primary')?`<button class="btn" data-rmuser="${esc(m.email)}">Remove</button>`:''}</div>`
+}
+async function renderPeople(){
+  if(!hh){$('#pplSub').textContent=user?'This account isn\'t in a household yet. Ask Jarid to add you.':'Sign in to see your household.';$('#pplMine').innerHTML='';$('#pplAdmin').innerHTML='';return}
+  const canAdd=isAdmin()||me.role==='primary'
+  try{
+    const [hd,mem]=await Promise.all([db.collection('households').doc(hh).get(),getMembers(hh)])
+    $('#pplSub').textContent=`${(hd.data()||{}).name||'Your household'} · ${mem.length} member${mem.length===1?'':'s'}. Each household has its own bar, favorites, and private recipes.`
+    $('#pplMine').innerHTML=`<div class="people">${mem.sort((a,b)=>(a.role==='primary'?-1:1)-(b.role==='primary'?-1:1)).map(m=>personRow(m,canAdd)).join('')}</div>`+
+      (canAdd?`<form class="pform" data-addmember="${esc(hh)}"><b>Add someone to your household</b><div class="row"><input name="name" placeholder="First name" autocomplete="off" required><input name="email" type="email" placeholder="Their Google email" autocomplete="off" required><button class="btn pri">Add</button></div></form>`:'')
+    if(!isAdmin()){$('#pplAdmin').innerHTML='';return}
+    const [hs,us]=await Promise.all([db.collection('households').get(),db.collection('users').get()])
+    const users=us.docs.map(d=>({email:d.id,...d.data()}))
+    $('#pplAdmin').innerHTML=`<h2 style="margin:18px 0 6px">All households</h2>`+
+      `<form class="pform" id="newHH"><b>Create a household</b><div class="row"><input name="hname" placeholder="Household name, e.g. Paul & Amy" autocomplete="off" required></div><div class="row"><input name="name" placeholder="Primary user's first name" autocomplete="off" required><input name="email" type="email" placeholder="Primary user's Google email" autocomplete="off" required><button class="btn pri">Create</button></div></form>`+
+      hs.docs.filter(d=>d.id!==hh).map(d=>{const mem=users.filter(u=>u.household===d.id);return `<div class="hhcard"><b>${esc(d.data().name||d.id)}</b><div class="people">${mem.map(m=>personRow(m,true)).join('')||'<p class="note">No members.</p>'}</div><form class="pform" data-addmember="${esc(d.id)}"><div class="row"><input name="name" placeholder="First name" autocomplete="off" required><input name="email" type="email" placeholder="Google email" autocomplete="off" required><button class="btn">Add member</button></div></form></div>`}).join('')
+  }catch(e){$('#pplSub').textContent='Couldn\'t load the household. Reload to try again.'}
+}
+async function addMember(h,name,email,role){
+  email=email.trim().toLowerCase();name=name.trim()
+  if(!emailOk(email))return toast('That email doesn\'t look right.')
+  const ref=db.doc('users/'+email)
+  try{
+    const ex=await ref.get().catch(()=>null)
+    if(ex&&ex.exists)return toast(email+' is already in a household.')
+    await ref.set({name,household:h,role:role||'member',addedBy:String(user.email).toLowerCase(),at:Date.now()})
+    toast(`Added ${name}. They can sign in with ${email}.`);renderPeople()
+  }catch(e){toast(e&&e.code==='permission-denied'?email+' may already be in another household. Ask Jarid.':'Couldn\'t add them. Try again.')}
+}
+async function createHousehold(hname,name,email){
+  email=email.trim().toLowerCase()
+  if(!emailOk(email))return toast('That email doesn\'t look right.')
+  const id=slug(hname)+'-'+Math.random().toString(36).slice(2,6)
+  try{
+    const ex=await db.doc('users/'+email).get()
+    if(ex.exists)return toast(email+' is already in a household.')
+    await db.collection('households').doc(id).set({name:hname.trim(),primary:email,at:Date.now()})
+    await addMember(id,name,email,'primary')
+  }catch(e){toast('Couldn\'t create the household. Try again.')}
+}
+async function removeMember(email){
+  if(!confirm('Remove '+email+'? They\'ll lose access to this household\'s bar and recipes.'))return
+  try{await db.doc('users/'+email).delete();toast('Removed '+email);renderPeople()}catch(e){toast('Couldn\'t remove them.')}
+}
+document.addEventListener('submit',e=>{
+  const f=e.target
+  if(f.dataset.addmember){e.preventDefault();addMember(f.dataset.addmember,f.elements['name'].value,f.elements['email'].value)}
+  else if(f.id==='newHH'){e.preventDefault();createHousehold(f.elements['hname'].value,f.elements['name'].value,f.elements['email'].value)}
+})
+function firstName(){return (me&&me.name)||String((user&&user.displayName)||'').split(' ')[0]||''}
 function drawAcct(){
+  const fn=user&&me?firstName():''
+  $('#ver').textContent=fn?`– ${fn}'s Version`:''
+  $('#peopleLink').hidden=!me
   const b=$('#acct');b.hidden=false
   b.textContent=user?'Sign out':'Sign in'
   b.title=user?('Signed in as '+(user.email||'')):'Sign in with Google'
 }
 function stop(){
   unsubs.forEach(u=>u());unsubs=[]
-  bar=new Map();favs=new Set()
-  restat()
+  bar=new Map();favs=new Set();hhRaw=[];hhPhotos=new Map();me=null;hh=null
+  mergePhotos();rebuild()
+  if(view==='people')renderPeople()
 }
 // Recipes and their photos are readable by anyone; the bar and favorites are private.
 let pubUnsubs=[]
 function startPublic(){
   pubUnsubs.forEach(u=>u());pubUnsubs=[]
-  watch('photos',s=>{photos=new Map(s.docs.map(d=>[d.id,d.data().data]));render();if(openId)drawSheet()},true)
+  watch('photos',s=>{pubPhotos=new Map(s.docs.map(d=>[d.id,d.data().data]));mergePhotos()},true)
   watch('recipes',s=>{
-    mineRaw=s.docs.map(d=>{const x=d.data();return {...x,id:x.over||'u-'+d.id,docId:d.id,ing:x.ing||[]}})
+    mineRaw=s.docs.map(d=>{const x=d.data();return {...x,id:x.over||'u-'+d.id,docId:d.id,scope:'m',ing:x.ing||[]}})
     rebuild()
     if(openId)drawSheet()
   },true)
 }
+function mergePhotos(){photos=new Map([...pubPhotos,...hhPhotos]);render();if(openId)drawSheet()}
 function start(){
-  watch('bar',s=>{bar=new Map(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata.fromCache)starterOffer(s.empty);restat()})
-  watch('favs',s=>{favs=new Set(s.docs.map(d=>d.id));render();if(openId)drawSheet()})
+  watch(H('bar'),s=>{bar=new Map(s.docs.map(d=>[d.id,d.data()]));if(!s.metadata.fromCache)starterOffer(s.empty);restat()})
+  watch(H('favs'),s=>{favs=new Set(s.docs.map(d=>d.id));render();if(openId)drawSheet()})
+  watch(H('photos'),s=>{hhPhotos=new Map(s.docs.map(d=>[d.id,d.data().data]));mergePhotos()})
+  watch(H('recipes'),s=>{
+    hhRaw=s.docs.map(d=>{const x=d.data();return {...x,id:x.over||'h-'+d.id,docId:d.id,scope:'h',ing:x.ing||[]}})
+    rebuild();if(openId)drawSheet()
+  })
 }
 // first visit with an empty shelf: offer the starting inventory
 function starterOffer(empty){
@@ -1121,10 +1222,10 @@ async function loadStarter(){
   try{
     const items=await (await fetch('starter-bar.json')).json()
     const batch=db.batch(),seen=new Set(),at=Date.now()
-    for(const b of items){const id=slug(b.name);if(seen.has(id))continue;seen.add(id);batch.set(db.doc('bar/'+id),{name:b.name,canon:b.canon||[],at})}
+    for(const b of items){const id=slug(b.name);if(seen.has(id))continue;seen.add(id);batch.set(H('bar').doc(id),{name:b.name,canon:b.canon||[],at})}
     await batch.commit()
     toast('Loaded '+seen.size+' bottles and mixers')
-  }catch(e){toast('Couldn\'t load the starting bar. Try again.');btn.disabled=false;btn.textContent='Load our starting bar'}
+  }catch(e){toast('Couldn\'t load the starting bar. Try again.');btn.disabled=false;btn.textContent='Load a starter bar'}
 }
 function connect(){
   if(!window.firebase||!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey){sys('Syncing isn\'t set up yet. You can still browse every recipe.');return}
@@ -1136,7 +1237,7 @@ function connect(){
     user=u;authKnown=true;drawAcct();stop()
     $('#photoBox').hidden=!u;$('#scanPick').hidden=!u
     startPublic()
-    if(u){sys('');start()}
+    if(u)joinHousehold(u)
     else sys('Sign in with Google to see our bar and save recipes. You can still browse every recipe.')
     if(!u)tryPending()
   })
