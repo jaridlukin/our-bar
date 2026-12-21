@@ -38,6 +38,10 @@ service cloud.firestore {
       match /{sub}/{d} {
         allow read, write: if (isAdmin() || inHH(h)) && sub in ['bar', 'favs', 'recipes', 'photos'];
       }
+      // Each person's own list of recipes to try
+      match /people/{em}/try/{d} {
+        allow read, write: if inHH(h) && em == email();
+      }
     }
     // Old shared bar and favorites, kept readable by the admin until they're moved.
     match /bar/{d} { allow read: if isAdmin(); }
