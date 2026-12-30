@@ -386,7 +386,7 @@ function qty(q,u){
 // ---------- state ----------
 let lib=[],mine=[],all=[],byId=new Map()
 let bar=new Map(),favs=new Set(),vocab=new Map(),canonName=new Map()
-let view='make',limit=PAGE,unlockKey='',glass='',spirit=''
+let view='make',limit=PAGE,unlockKey='',glass=new Set(),spirit=new Set()
 let db=null,user=null,photos=new Map(),pubPhotos=new Map(),hhPhotos=new Map(),unsubs=[]
 let me=null,hh=null,hhRaw=[],tries=new Set()
 const myTry=()=>db.collection('households').doc(hh).collection('people').doc(String(user.email).toLowerCase()).collection('try')
@@ -485,8 +485,8 @@ function listFor(v,anyGlass,anySpirit){
   let out=all.filter(r=>matches(r,q))
   if(v==='fav')out=out.filter(r=>favs.has(r.id))
   if(v==='try')out=out.filter(r=>tries.has(r.id))
-  if(glass&&!anyGlass)out=out.filter(r=>r.gk===glass)
-  if(spirit&&!anySpirit)out=out.filter(r=>r.sp.has(spirit))
+  if(glass.size&&!anyGlass)out=out.filter(r=>glass.has(r.gk))
+  if(spirit.size&&!anySpirit)out=out.filter(r=>[...spirit].some(k=>r.sp.has(k)))
   const s=id=>stat.get(id)||{need:0,miss:[]}
   if(v==='make')out=out.filter(r=>s(r.id).need>0&&s(r.id).miss.length===0)
   if(v==='almost'){
@@ -548,18 +548,18 @@ function renderUnlock(){
 function renderGlasses(v){
   const c=new Map()
   for(const r of listFor(v,true,false))c.set(r.gk,(c.get(r.gk)||0)+1)
-  if(glass&&!c.has(glass))c.set(glass,0)
+  for(const k of glass)if(!c.has(k))c.set(k,0)
   const ks=[...c.entries()].sort((a,b)=>b[1]-a[1])
   $('#glasses').hidden=!ks.length
-  $('#glasses').innerHTML=ks.map(([k,n])=>`<button class="chip gchip" data-glass="${k}" aria-pressed="${glass===k}">${glassIcon(k)}${esc(GLASS_NAME[k])}<small>${n.toLocaleString()}</small></button>`).join('')
+  $('#glasses').innerHTML=(glass.size?`<button class="chip" data-clearfacet="glass">Clear ${glass.size}</button>`:'')+ks.map(([k,n])=>`<button class="chip gchip" data-glass="${k}" aria-pressed="${glass.has(k)}">${glassIcon(k)}${esc(GLASS_NAME[k])}<small>${n.toLocaleString()}</small></button>`).join('')
 }
 function renderSpirits(v){
   const c=new Map()
   for(const r of listFor(v,false,true))for(const k of r.sp)c.set(k,(c.get(k)||0)+1)
-  if(spirit&&!c.has(spirit))c.set(spirit,0)
+  for(const k of spirit)if(!c.has(k))c.set(k,0)
   const ks=[...c.entries()].sort((a,b)=>b[1]-a[1])
   $('#spirits').hidden=!ks.length
-  $('#spirits').innerHTML=ks.map(([k,n])=>`<button class="chip" data-spirit="${k}" aria-pressed="${spirit===k}">${esc(SPIRIT_NAME[k])}<small>${n.toLocaleString()}</small></button>`).join('')
+  $('#spirits').innerHTML=(spirit.size?`<button class="chip" data-clearfacet="spirit">Clear ${spirit.size}</button>`:'')+ks.map(([k,n])=>`<button class="chip" data-spirit="${k}" aria-pressed="${spirit.has(k)}">${esc(SPIRIT_NAME[k])}<small>${n.toLocaleString()}</small></button>`).join('')
 }
 function render(){
   const {m,a}=counts()
@@ -1032,8 +1032,9 @@ document.addEventListener('click',e=>{
   if(d.rm)return rmBar(d.rm)
   if(d.unlock!==undefined){unlockKey=unlockKey===d.unlock?'':d.unlock;limit=PAGE;return render()}
   if(d.pickscan!==undefined)return pickMulti(+d.pickscan)
-  if(d.glass){glass=glass===d.glass?'':d.glass;limit=PAGE;return render()}
-  if(d.spirit){spirit=spirit===d.spirit?'':d.spirit;limit=PAGE;return render()}
+  if(d.glass){glass.has(d.glass)?glass.delete(d.glass):glass.add(d.glass);limit=PAGE;return render()}
+  if(d.clearfacet){(d.clearfacet==='glass'?glass:spirit).clear();limit=PAGE;return render()}
+  if(d.spirit){spirit.has(d.spirit)?spirit.delete(d.spirit):spirit.add(d.spirit);limit=PAGE;return render()}
   if(d.togfav)return togFav(d.togfav)
   if(d.togtry)return togTry(d.togtry)
   if(d.edit)return startEdit(d.edit)
