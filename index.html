@@ -465,8 +465,9 @@ function restat(){
 
 // ---------- views ----------
 function setView(v){
-  view=VIEWS.includes(v)?v:(bar.size?'make':'bar')
-  limit=PAGE
+  const nv=VIEWS.includes(v)?v:(bar.size?'make':'bar')
+  if(nv!==view)limit=PAGE   // keep "Show more" pages when just closing a recipe
+  view=nv
   for(const a of document.querySelectorAll('.tabs a'))a.dataset.v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')
   $('#vList').hidden=!['make','almost','all','fav','try'].includes(view)
   $('#vBar').hidden=view!=='bar'
